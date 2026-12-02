@@ -282,7 +282,7 @@ function renderGroupChips() {
   `).join("");
 
   const savedHtml = `
-    <button class="chip" style="--c:#f59e0b" aria-pressed="${state.onlySaved}" id="savedChip">
+    <button class="chip" style="--c:#f59e0b" aria-pressed="${state.onlySaved || state.savedSymbols.size > 0}" id="savedChip">
       ★ My Stack (${state.savedSymbols.size})
     </button>
   `;
@@ -292,8 +292,7 @@ function renderGroupChips() {
   const savedChip = document.getElementById("savedChip");
   if (savedChip) {
     savedChip.onclick = () => {
-      state.onlySaved = !state.onlySaved;
-      renderApp();
+      openMyStackModal();
     };
   }
 
@@ -399,6 +398,103 @@ function renderApp() {
       openDeepModal(Number(btn.dataset.deep));
     };
   });
+}
+
+function openMyStackModal() {
+  lastFocusedElement = document.activeElement;
+  dom.deepModal.style.setProperty("--c", "#f59e0b");
+
+  function renderStackBody() {
+    const savedList = [...state.savedSymbols]
+      .map((sym) => ({ sym, index: LANGUAGES.findIndex((l) => l.symbol === sym) }))
+      .filter((item) => item.index >= 0);
+
+    dom.deepContent.innerHTML = `
+      <div class="deep-head">
+        <div>
+          <div style="color:#f59e0b;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase">
+            Personal Study Tracker
+          </div>
+          <h2 class="deep-title">★ My Stack (${savedList.length})</h2>
+          <div class="deep-sub">Languages you bookmarked in this browser for quick revision.</div>
+        </div>
+        <button class="deep-close" id="closeDeepBtn" aria-label="Close">✕</button>
+      </div>
+
+      ${savedList.length === 0 ? `
+        <div class="deep-section">
+          <p style="color:var(--dim)">Your My Stack list is empty. Open any language tile on the table and click <strong>☆ Save to My Stack</strong> to add it here.</p>
+        </div>
+      ` : `
+        <div class="deep-section">
+          <div class="path-steps">
+            ${savedList.map(({ index }) => {
+              const lang = LANGUAGES[index];
+              const group = getGroupById(lang.group);
+              return `
+                <div class="path-step" style="--c:${getGroupCssColor(lang.group)}">
+                  <div class="path-tile-badge" aria-hidden="true">
+                    <small>${lang.year}</small>
+                    <span class="path-step-sym">${escapeHtml(lang.symbol)}</span>
+                  </div>
+                  <div class="path-step-body">
+                    <h5>${escapeHtml(lang.name)}</h5>
+                    <p>${escapeHtml(group.name)} · ${escapeHtml(lang.usedIn.slice(0, 2).join(", "))}</p>
+                  </div>
+                  <div style="display:flex;gap:6px;flex-shrink:0">
+                    <button type="button" class="pill" data-open-saved="${index}">Open</button>
+                    <button type="button" class="pill" data-remove-saved="${escapeHtml(lang.symbol)}">Remove</button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `}
+
+      <div class="path-footer">
+        ${savedList.length > 0 ? `<button type="button" class="btn-solid" id="filterStackOnTableBtn">${state.onlySaved ? "Show all languages" : "Filter on table"}</button>` : ""}
+        <button type="button" class="pill" id="doneStackBtn">Done</button>
+      </div>
+    `;
+
+    document.getElementById("closeDeepBtn").onclick = closeDeepModal;
+    document.getElementById("doneStackBtn").onclick = closeDeepModal;
+
+    dom.deepContent.querySelectorAll("[data-open-saved]").forEach((btn) => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.openSaved);
+        closeDeepModal();
+        openSideDrawer(idx);
+      };
+    });
+
+    dom.deepContent.querySelectorAll("[data-remove-saved]").forEach((btn) => {
+      btn.onclick = () => {
+        state.savedSymbols.delete(btn.dataset.removeSaved);
+        localStorage.setItem("cspt_saved", JSON.stringify([...state.savedSymbols]));
+        if (state.savedSymbols.size === 0) state.onlySaved = false;
+        renderApp();
+        renderStackBody();
+      };
+    });
+
+    const filterBtn = document.getElementById("filterStackOnTableBtn");
+    if (filterBtn) {
+      filterBtn.onclick = () => {
+        state.onlySaved = !state.onlySaved;
+        renderApp();
+        closeDeepModal();
+      };
+    }
+  }
+
+  renderStackBody();
+  dom.deepModal.classList.add("open");
+  dom.deepBackdrop.classList.add("on");
+  document.body.style.overflow = "hidden";
+  document.getElementById("closeDeepBtn").focus();
+  dom.deepBackdrop.onclick = closeDeepModal;
 }
 
 function openPathFinder(initialBranch = null, initialGoal = null) {
@@ -1218,6 +1314,7 @@ async function init() {
 }
 
 init();
+
 
 
 
