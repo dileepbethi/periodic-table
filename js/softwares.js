@@ -199,7 +199,62 @@ function closeDrawer() {
   render();
 }
 
+const LAUNCH_AT_MS = Date.parse("2026-12-10T00:00:00+05:30");
+
+function isLockedBeforeLaunch() {
+  const isPreview = new URLSearchParams(location.search).get("preview") === "1";
+  return !isPreview && Date.now() < LAUNCH_AT_MS;
+}
+
+function renderCountdownGate() {
+  const bar = document.querySelector(".bar");
+  const bar2 = document.querySelector(".bar2");
+  if (bar) bar.style.display = "none";
+  if (bar2) bar2.style.display = "none";
+
+  function updateClock() {
+    const diff = LAUNCH_AT_MS - Date.now();
+    if (diff <= 0) {
+      location.reload();
+      return;
+    }
+    const days = Math.floor(diff / 86400000);
+    const hrs = Math.floor((diff % 86400000) / 3600000);
+    const mins = Math.floor((diff % 3600000) / 60000);
+    const secs = Math.floor((diff % 60000) / 1000);
+
+    dom.grid.innerHTML = `
+      <section class="grp" style="--c:var(--ink);grid-template-columns:1fr">
+        <div style="background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px;max-width:560px">
+          <div style="font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)">
+            Part 2 · Scheduled Release
+          </div>
+          <h2 style="margin:6px 0 8px;font-size:22px;color:var(--ink)">
+            Domain Softwares opens on Dec 10, 2026
+          </h2>
+          <p style="margin:0 0 16px;font-size:13.5px;color:var(--dim);line-height:1.55">
+            Covering 12 sectors — Coding &amp; IDEs, Cloud/PaaS &amp; Data Centers, SAP &amp; ERP, Freelancing, Engineering, Indian Govt e-Governance, Finance, Law, Police/Defence, Medicine, Education, and Business.
+          </p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px">
+            <span class="pill" style="font-size:14px;font-weight:700">${days}d : ${String(hrs).padStart(2,"0")}h : ${String(mins).padStart(2,"0")}m : ${String(secs).padStart(2,"0")}s</span>
+          </div>
+          <a href="index.html" class="btn-solid" style="display:inline-block;text-decoration:none;font-size:13px">
+            ← Explore Programming Languages Meanwhile
+          </a>
+        </div>
+      </section>
+    `;
+  }
+
+  updateClock();
+  setInterval(updateClock, 1000);
+}
+
 function init() {
+  if (isLockedBeforeLaunch()) {
+    renderCountdownGate();
+    return;
+  }
   dom.licSelect.innerHTML =
     `<option value="">All licence types</option>` +
     LICENCE_TYPES.map((l) => `<option value="${l.code}">${esc(l.label)}</option>`).join("");
@@ -236,4 +291,5 @@ function init() {
 }
 
 init();
+
 

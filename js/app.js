@@ -1261,6 +1261,10 @@ async function init() {
     topBtn.classList.toggle("show", window.scrollY > 320);
   }, { passive: true });
 
+  const swNav = document.getElementById("swNavLink");
+  if (swNav && Date.now() >= Date.parse("2026-12-10T00:00:00+05:30")) {
+    swNav.textContent = "& Softwares ↗";
+  }
   mountLiveFeedBars();
   renderApp();
 
@@ -1333,6 +1337,7 @@ async function init() {
 }
 
 init();
+
 
 
 
