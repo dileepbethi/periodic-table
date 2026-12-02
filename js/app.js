@@ -1,5 +1,12 @@
 ﻿import { GROUPS, BRANCHES, PLATFORMS, LANGUAGES } from "../data/languages.js";
 import { GOALS, getRoadmapFor } from "../data/roadmaps.js";
+import {
+  ensureSession,
+  fetchAllVotes,
+  toggleLanguageVote,
+  fetchReviewsForSymbol,
+  submitLanguageReview
+} from "../data/supabase.js";
 
 const state = {
   searchQuery: "",
@@ -10,6 +17,7 @@ const state = {
   viewMode: "group",
   selectedIndex: null,
   compareIndices: [],
+  userId: null,
   votes: {},
   userVotes: new Set()
 };
@@ -59,13 +67,39 @@ function getGroupCssColor(groupId) {
   return group ? `var(${group.colorVar})` : "var(--ink)";
 }
 
+function getActiveBranchKey() {
+  return state.selectedBranch || "all";
+}
+
 function getVoteCount(symbol, category) {
-  const key = `${symbol}:${category}:${state.selectedBranch || "all"}`;
+  const key = `${symbol}:${category}:${getActiveBranchKey()}`;
   return state.votes[key] || 0;
+}
+
+function hasUserVoted(symbol, category) {
+  const key = `${symbol}:${category}:${getActiveBranchKey()}`;
+  return state.userVotes.has(key);
 }
 
 function getTotalVotes(lang) {
   return VOTE_CATEGORIES.reduce((sum, cat) => sum + getVoteCount(lang.symbol, cat.id), 0);
+}
+
+async function syncVotesFromServer() {
+  const rows = await fetchAllVotes();
+  const nextCounts = {};
+  const nextUserVotes = new Set();
+
+  for (const row of rows) {
+    const key = `${row.symbol}:${row.category}:${row.branch}`;
+    nextCounts[key] = (nextCounts[key] || 0) + 1;
+    if (state.userId && row.user_id === state.userId) {
+      nextUserVotes.add(key);
+    }
+  }
+
+  state.votes = nextCounts;
+  state.userVotes = nextUserVotes;
 }
 
 function updateToolsBanner() {
@@ -341,6 +375,31 @@ function openPathFinder() {
   dom.deepBackdrop.onclick = closeDeepModal;
 }
 
+async function loadDrawerReviews(symbol) {
+  const container = document.getElementById("drawerReviewsList");
+  if (!container) return;
+
+  const reviews = await fetchReviewsForSymbol(symbol);
+  if (reviews.length === 0) {
+    container.innerHTML = `<p style="font-size:13px;color:var(--dim)">No student notes yet. Add how you used ${escapeHtml(symbol)} in labs, projects, or interviews.</p>`;
+    return;
+  }
+
+  container.innerHTML = reviews.map((rev) => {
+    const branchName = BRANCHES.find((b) => b.code === rev.branch)?.name || rev.branch;
+    const dateStr = new Date(rev.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+    return `
+      <div class="rev-card">
+        <div class="rev-meta">
+          <span><strong>${escapeHtml(rev.author_name)}</strong> · ${escapeHtml(branchName)}</span>
+          <span>${escapeHtml(dateStr)}</span>
+        </div>
+        <p>${escapeHtml(rev.note)}</p>
+      </div>
+    `;
+  }).join("");
+}
+
 function openSideDrawer(index) {
   state.selectedIndex = index;
   const lang = LANGUAGES[index];
@@ -357,6 +416,10 @@ function openSideDrawer(index) {
     .map((item, idx) => ({ item, idx }))
     .filter(({ item, idx }) => item.group === lang.group && idx !== index);
 
+  const activeBranchLabel = state.selectedBranch
+    ? (BRANCHES.find((b) => b.code === state.selectedBranch)?.name || state.selectedBranch)
+    : "All branches";
+
   dom.sideDrawer.innerHTML = `
     <button class="x" id="closeDrawerBtn">Close</button>
     <div class="big sym">${escapeHtml(lang.symbol)}</div>
@@ -367,6 +430,20 @@ function openSideDrawer(index) {
       ${state.compareIndices.includes(index) ? "Remove from compare" : "Add to compare"}
     </button>
     <button class="pill" id="openDeepFromDrawerBtn">Full guide & example</button>
+
+    <h3>Student votes (${escapeHtml(activeBranchLabel)})</h3>
+    <div class="vote-row">
+      ${VOTE_CATEGORIES.map((cat) => {
+        const count = getVoteCount(lang.symbol, cat.id);
+        const voted = hasUserVoted(lang.symbol, cat.id);
+        return `
+          <button type="button" class="vote-pill" data-vote-cat="${cat.id}" aria-pressed="${voted}">
+            <span>${escapeHtml(cat.label)}</span>
+            <b>${count}</b>
+          </button>
+        `;
+      }).join("")}
+    </div>
 
     <h3>How it manages memory</h3>
     <p>${escapeHtml(lang.memory)}</p>
@@ -383,6 +460,24 @@ function openSideDrawer(index) {
     <h3>Runs on</h3>
     <p>${platformNames.map((p) => `<span class="pill">${escapeHtml(p)}</span>`).join("")}</p>
 
+    <h3>Student career notes</h3>
+    <form class="rev-form" id="reviewForm">
+      <div class="rev-form-row">
+        <input id="revName" type="text" maxlength="40" placeholder="Your name (e.g. Dileep)" required>
+        <select id="revBranch" aria-label="Your branch">
+          ${BRANCHES.map((b) => `<option value="${b.code}" ${b.code === (state.selectedBranch || "cs") ? "selected" : ""}>${escapeHtml(b.name)}</option>`).join("")}
+        </select>
+      </div>
+      <textarea id="revNote" maxlength="280" placeholder="Where did you use ${escapeHtml(lang.name)}? (lab, internship, placement prep...)" required></textarea>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <span class="rev-status" id="revStatus"></span>
+        <button type="submit" class="btn-solid">Post note</button>
+      </div>
+    </form>
+    <div class="rev-list" id="drawerReviewsList">
+      <p style="font-size:13px;color:var(--dim)">Loading notes…</p>
+    </div>
+
     <h3>Others in this group</h3>
     <p>${siblings.map(({ item, idx }) => `<button class="pill" data-sibling="${idx}">${escapeHtml(item.name)}</button>`).join("")}</p>
   `;
@@ -394,12 +489,91 @@ function openSideDrawer(index) {
   };
   document.getElementById("openDeepFromDrawerBtn").onclick = () => openDeepModal(index);
 
+  dom.sideDrawer.querySelectorAll("[data-vote-cat]").forEach((btn) => {
+    btn.onclick = async () => {
+      if (!state.userId) {
+        state.userId = (await ensureSession())?.id || null;
+      }
+      if (!state.userId) return;
+
+      const category = btn.dataset.voteCat;
+      const branch = getActiveBranchKey();
+      const key = `${lang.symbol}:${category}:${branch}`;
+      const alreadyVoted = state.userVotes.has(key);
+
+      if (alreadyVoted) {
+        state.userVotes.delete(key);
+        state.votes[key] = Math.max(0, (state.votes[key] || 1) - 1);
+      } else {
+        state.userVotes.add(key);
+        state.votes[key] = (state.votes[key] || 0) + 1;
+      }
+
+      openSideDrawer(index);
+      renderApp();
+
+      const { error } = await toggleLanguageVote({
+        userId: state.userId,
+        symbol: lang.symbol,
+        category,
+        branch,
+        alreadyVoted
+      });
+
+      if (error) {
+        await syncVotesFromServer();
+        if (state.selectedIndex === index) openSideDrawer(index);
+        renderApp();
+      }
+    };
+  });
+
+  const reviewForm = document.getElementById("reviewForm");
+  reviewForm.onsubmit = async (e) => {
+    e.preventDefault();
+    const statusEl = document.getElementById("revStatus");
+    const authorName = document.getElementById("revName").value.trim();
+    const branch = document.getElementById("revBranch").value;
+    const note = document.getElementById("revNote").value.trim();
+
+    if (authorName.length < 2 || note.length < 10) {
+      statusEl.textContent = "Enter your name and at least 10 characters.";
+      return;
+    }
+
+    if (!state.userId) {
+      state.userId = (await ensureSession())?.id || null;
+    }
+    if (!state.userId) {
+      statusEl.textContent = "Could not connect. Check Anonymous Sign-Ins in Supabase.";
+      return;
+    }
+
+    statusEl.textContent = "Posting…";
+    const { error } = await submitLanguageReview({
+      userId: state.userId,
+      symbol: lang.symbol,
+      branch,
+      authorName,
+      note
+    });
+
+    if (error) {
+      statusEl.textContent = error.message || "Could not post note.";
+      return;
+    }
+
+    document.getElementById("revNote").value = "";
+    statusEl.textContent = "Posted.";
+    await loadDrawerReviews(lang.symbol);
+  };
+
   dom.sideDrawer.querySelectorAll("[data-sibling]").forEach((btn) => {
     btn.onclick = () => openSideDrawer(Number(btn.dataset.sibling));
   });
 
+  loadDrawerReviews(lang.symbol);
   renderApp();
-  document.getElementById("closeDrawerBtn").focus();
 }
 
 function closeSideDrawer() {
@@ -557,7 +731,7 @@ function openCompareView() {
   document.getElementById("closeDrawerBtn").focus();
 }
 
-function init() {
+async function init() {
   dom.branchSelect.innerHTML =
     `<option value="">All branches</option>` +
     BRANCHES.map((b) => `<option value="${b.code}">${b.name}</option>`).join("");
@@ -581,6 +755,7 @@ function init() {
     state.highlightedSymbols = null;
     updateToolsBanner();
     renderApp();
+    if (state.selectedIndex !== null) openSideDrawer(state.selectedIndex);
   };
 
   dom.platformSelect.onchange = (e) => {
@@ -611,6 +786,12 @@ function init() {
     const foundIndex = LANGUAGES.findIndex((l) => l.symbol === initialSymbol);
     if (foundIndex >= 0) openSideDrawer(foundIndex);
   }
+
+  const user = await ensureSession();
+  state.userId = user?.id || null;
+  await syncVotesFromServer();
+  renderApp();
+  if (state.selectedIndex !== null) openSideDrawer(state.selectedIndex);
 }
 
 init();
