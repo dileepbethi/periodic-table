@@ -480,14 +480,14 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-to
   color: var(--ink); border-color: var(--ink);
 }
 #savedChip {
-  background: #f59e0b !important;
-  color: #111317 !important;
-  border-color: #f59e0b !important;
-  font-weight: 700;
+  background: rgba(245, 158, 11, 0.12) !important;
+  color: #fbbf24 !important;
+  border-color: rgba(245, 158, 11, 0.32) !important;
+  font-weight: 600;
 }
 #savedChip:hover {
-  background: #fbbf24 !important;
-  border-color: #fbbf24 !important;
+  background: rgba(245, 158, 11, 0.2) !important;
+  border-color: rgba(245, 158, 11, 0.55) !important;
 }
 .stack-popover {
   position: fixed;
@@ -569,3 +569,4 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-to
 .sw-link-btn:hover {
   border-color: var(--c, var(--ink));
 }
+
