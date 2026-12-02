@@ -275,16 +275,20 @@ function matchesFilters(lang) {
 }
 
 function renderGroupChips() {
-  dom.groupChips.innerHTML = GROUPS.map((group) => `
+  const groupHtml = GROUPS.map((group) => `
     <button class="chip" style="--c:var(${group.colorVar})" aria-pressed="${state.activeGroup === group.id}" data-group="${group.id}">
       <i></i>${escapeHtml(group.short)}
     </button>
   `).join("");
-  dom.groupChips.innerHTML += `
+
+  const savedHtml = `
     <button class="chip" style="--c:#f59e0b" aria-pressed="${state.onlySaved}" id="savedChip">
       ★ My Stack (${state.savedSymbols.size})
     </button>
   `;
+
+  dom.groupChips.innerHTML = groupHtml + savedHtml;
+
   const savedChip = document.getElementById("savedChip");
   if (savedChip) {
     savedChip.onclick = () => {
@@ -377,7 +381,7 @@ function renderApp() {
   }
 
   if (visibleCount === 0) {
-    dom.mainGrid.innerHTML += `<p class="empty">No language matches that search. Try a shorter word, or clear active filters.</p>`;
+    dom.mainGrid.innerHTML += `<p class="empty">${state.onlySaved && state.savedSymbols.size === 0 ? "Your My Stack list is empty. Open any language tile and click ☆ Save to My Stack to bookmark it here." : "No language matches that search. Try a shorter word, or clear active filters."}</p>`;
   }
 
   dom.countLabel.textContent = `${visibleCount} of ${LANGUAGES.length} shown`;
@@ -1214,5 +1218,6 @@ async function init() {
 }
 
 init();
+
 
 
