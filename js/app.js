@@ -933,9 +933,16 @@ async function init() {
       dom.searchInput.focus();
     }
   });
-
+  if (!dom.liveTrack && dom.toolsBanner) {
+    const bar = document.createElement("div");
+    bar.id = "liveBar";
+    bar.className = "live-bar";
+    bar.setAttribute("aria-live", "polite");
+    bar.innerHTML = `<span class="live-badge"><i class="live-dot"></i>LIVE</span><div id="liveTrack" class="live-track"><span style="color:var(--dim)">Loading live student votes & notes…</span></div>`;
+    dom.toolsBanner.insertAdjacentElement("afterend", bar);
+    dom.liveTrack = document.getElementById("liveTrack");
+  }
   renderApp();
-
   const initialSymbol = decodeURIComponent(location.hash.slice(1));
   if (initialSymbol) {
     const foundIndex = LANGUAGES.findIndex((l) => l.symbol === initialSymbol);
@@ -994,3 +1001,4 @@ async function init() {
 }
 
 init();
+
