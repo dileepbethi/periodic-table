@@ -23,6 +23,8 @@ const state = {
   viewMode: "group",
   selectedIndex: null,
   compareIndices: [],
+  savedSymbols: new Set(JSON.parse(localStorage.getItem("cspt_saved") || "[]")),
+  onlySaved: false,
   userId: null,
   votes: {},
   userVotes: new Set(),
@@ -249,6 +251,7 @@ function updateToolsBanner() {
 }
 
 function matchesFilters(lang) {
+  if (state.onlySaved && !state.savedSymbols.has(lang.symbol)) return false;
   if (state.highlightedSymbols && !state.highlightedSymbols.includes(lang.symbol)) return false;
   if (state.activeGroup && lang.group !== state.activeGroup) return false;
   if (state.selectedBranch && !lang.branches.includes(state.selectedBranch)) return false;
@@ -277,6 +280,18 @@ function renderGroupChips() {
       <i></i>${escapeHtml(group.short)}
     </button>
   `).join("");
+  dom.groupChips.innerHTML += `
+    <button class="chip" style="--c:#f59e0b" aria-pressed="${state.onlySaved}" id="savedChip">
+      ★ My Stack (${state.savedSymbols.size})
+    </button>
+  `;
+  const savedChip = document.getElementById("savedChip");
+  if (savedChip) {
+    savedChip.onclick = () => {
+      state.onlySaved = !state.onlySaved;
+      renderApp();
+    };
+  }
 
   dom.groupChips.querySelectorAll(".chip").forEach((btn) => {
     btn.onclick = () => {
@@ -732,6 +747,9 @@ function openSideDrawer(index) {
       ${state.compareIndices.includes(index) ? "Remove from compare" : "Add to compare"}
     </button>
     <button class="pill" id="openDeepFromDrawerBtn">Full guide & example</button>
+    <button class="pill" id="saveStackBtn" aria-pressed="${state.savedSymbols.has(lang.symbol)}">
+      ${state.savedSymbols.has(lang.symbol) ? "★ Saved in My Stack" : "☆ Save to My Stack"}
+    </button>
 
     <h3>Student votes (${escapeHtml(activeBranchLabel)})</h3>
     <div class="vote-row">
@@ -793,6 +811,15 @@ function openSideDrawer(index) {
     openSideDrawer(index);
   };
   document.getElementById("openDeepFromDrawerBtn").onclick = () => openDeepModal(index);
+  document.getElementById("saveStackBtn").onclick = () => {
+    if (state.savedSymbols.has(lang.symbol)) {
+      state.savedSymbols.delete(lang.symbol);
+    } else {
+      state.savedSymbols.add(lang.symbol);
+    }
+    localStorage.setItem("cspt_saved", JSON.stringify([...state.savedSymbols]));
+    openSideDrawer(index);
+  };
 
   dom.sideDrawer.querySelectorAll("[data-vote-cat]").forEach((btn) => {
     btn.onclick = async () => {
@@ -1080,6 +1107,18 @@ async function init() {
   };
 
   window.addEventListener("keydown", (e) => {
+    if (state.selectedIndex !== null && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") {
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        openSideDrawer((state.selectedIndex + 1) % LANGUAGES.length);
+        return;
+      }
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        openSideDrawer((state.selectedIndex - 1 + LANGUAGES.length) % LANGUAGES.length);
+        return;
+      }
+    }
     if (e.key === "Escape") {
       if (dom.deepModal.classList.contains("open")) {
         closeDeepModal();
@@ -1162,3 +1201,4 @@ async function init() {
 }
 
 init();
+
