@@ -1132,6 +1132,19 @@ async function init() {
     }
   });
 
+  const topBtn = document.createElement("button");
+  topBtn.id = "scrollTopBtn";
+  topBtn.type = "button";
+  topBtn.className = "top-btn";
+  topBtn.setAttribute("aria-label", "Scroll back to top");
+  topBtn.textContent = "↑ Top";
+  topBtn.onclick = () => window.scrollTo({ top: 0, behavior: "smooth" });
+  document.body.appendChild(topBtn);
+
+  window.addEventListener("scroll", () => {
+    topBtn.classList.toggle("show", window.scrollY > 320);
+  }, { passive: true });
+
   mountLiveFeedBars();
   renderApp();
 
@@ -1201,4 +1214,5 @@ async function init() {
 }
 
 init();
+
 

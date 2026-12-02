@@ -279,3 +279,23 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-to
   font-size: 11px; line-height: 1.45; white-space: pre-wrap;
   max-height: 180px; overflow-y: auto;
 }
+
+.top-btn {
+  position: fixed; right: 18px; bottom: 18px; z-index: 40;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 8px 13px; border-radius: 99px;
+  border: 1px solid var(--line); background: var(--card);
+  color: var(--ink); font-size: 12.5px; font-weight: 600;
+  cursor: pointer; box-shadow: 0 6px 20px rgba(0, 0, 0, .35);
+  opacity: 0; pointer-events: none; transform: translateY(8px);
+  transition: opacity .2s ease, transform .2s ease, border-color .15s ease, bottom .2s ease;
+}
+.top-btn.show {
+  opacity: 1; pointer-events: auto; transform: translateY(0);
+}
+.top-btn:hover {
+  border-color: var(--ink);
+}
+#tray.on ~ .top-btn {
+  bottom: 64px;
+}
