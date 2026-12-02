@@ -62,14 +62,15 @@ const VOTE_CATEGORIES = [
 ];
 
 let lastFocusedElement = null;
+let stackPopoverEl = null;
 
 function escapeHtml(text) {
   return String(text).replace(/[&<>"']/g, (char) => ({
-    "'": "&#39;",
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
-    '"': "&quot;"
+    '"': "&quot;",
+    "'": "&#39;"
   }[char]));
 }
 
@@ -98,6 +99,116 @@ function hasUserVoted(symbol, category) {
 
 function getTotalVotes(lang) {
   return VOTE_CATEGORIES.reduce((sum, cat) => sum + getVoteCount(lang.symbol, cat.id), 0);
+}
+
+function closeStackPopover() {
+  if (stackPopoverEl) stackPopoverEl.classList.remove("open");
+}
+
+function toggleStackPopover(anchorBtn) {
+  if (!stackPopoverEl) {
+    stackPopoverEl = document.createElement("div");
+    stackPopoverEl.id = "myStackPopover";
+    stackPopoverEl.className = "stack-popover";
+    stackPopoverEl.setAttribute("role", "dialog");
+    stackPopoverEl.setAttribute("aria-label", "My Saved Stack");
+    document.body.appendChild(stackPopoverEl);
+
+    document.addEventListener("click", (e) => {
+      if (!stackPopoverEl.classList.contains("open")) return;
+      if (stackPopoverEl.contains(e.target) || e.target.closest("#savedChip")) return;
+      closeStackPopover();
+    });
+  }
+
+  if (stackPopoverEl.classList.contains("open")) {
+    closeStackPopover();
+    return;
+  }
+
+  renderStackPopover();
+
+  const rect = anchorBtn.getBoundingClientRect();
+  const popWidth = Math.min(340, window.innerWidth - 24);
+  const left = Math.max(12, Math.min(rect.right - popWidth, window.innerWidth - popWidth - 12));
+  stackPopoverEl.style.top = `${rect.bottom + 8}px`;
+  stackPopoverEl.style.left = `${left}px`;
+  stackPopoverEl.classList.add("open");
+}
+
+function renderStackPopover() {
+  if (!stackPopoverEl) return;
+
+  const savedList = [...state.savedSymbols]
+    .map((sym) => ({ sym, index: LANGUAGES.findIndex((l) => l.symbol === sym) }))
+    .filter((item) => item.index >= 0);
+
+  stackPopoverEl.innerHTML = `
+    <div class="stack-pop-head">
+      <strong style="font-size:13px;color:#fbbf24">★ My Stack (${savedList.length})</strong>
+      <button type="button" class="stack-pop-del" id="closeStackPopBtn" aria-label="Close">✕</button>
+    </div>
+
+    ${savedList.length === 0 ? `
+      <p style="margin:4px 0 8px;font-size:12.5px;color:var(--dim);line-height:1.5">
+        No languages saved yet. Open any tile and click <b>☆ Save to My Stack</b> to pin it here.
+      </p>
+    ` : `
+      <div>
+        ${savedList.map(({ index }) => {
+          const lang = LANGUAGES[index];
+          const group = getGroupById(lang.group);
+          return `
+            <div class="stack-pop-item" style="--c:${getGroupCssColor(lang.group)}">
+              <button type="button" class="stack-pop-open" data-pop-open="${index}">
+                <span class="stack-pop-sym">${escapeHtml(lang.symbol)}</span>
+                <span>
+                  <strong style="display:block;font-size:13px">${escapeHtml(lang.name)}</strong>
+                  <small style="color:var(--dim);font-size:11px">${escapeHtml(group ? group.short : "")} · ${lang.year}</small>
+                </span>
+              </button>
+              <button type="button" class="stack-pop-del" data-pop-del="${escapeHtml(lang.symbol)}" title="Remove">✕</button>
+            </div>
+          `;
+        }).join("")}
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button type="button" class="btn-solid" id="popFilterTableBtn" style="flex:1;padding:6px 10px;font-size:12px">
+          ${state.onlySaved ? "Show all 63" : "Filter on table"}
+        </button>
+      </div>
+    `}
+  `;
+
+  document.getElementById("closeStackPopBtn").onclick = closeStackPopover;
+
+  stackPopoverEl.querySelectorAll("[data-pop-open]").forEach((btn) => {
+    btn.onclick = () => {
+      const idx = Number(btn.dataset.popOpen);
+      closeStackPopover();
+      openSideDrawer(idx);
+    };
+  });
+
+  stackPopoverEl.querySelectorAll("[data-pop-del]").forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      state.savedSymbols.delete(btn.dataset.popDel);
+      localStorage.setItem("cspt_saved", JSON.stringify([...state.savedSymbols]));
+      if (state.savedSymbols.size === 0) state.onlySaved = false;
+      renderApp();
+      renderStackPopover();
+    };
+  });
+
+  const filterBtn = document.getElementById("popFilterTableBtn");
+  if (filterBtn) {
+    filterBtn.onclick = () => {
+      state.onlySaved = !state.onlySaved;
+      renderApp();
+      closeStackPopover();
+    };
+  }
 }
 
 function mountLiveFeedBars() {
@@ -290,12 +401,7 @@ function renderGroupChips() {
 
   dom.groupChips.innerHTML = groupHtml + savedHtml;
 
-  const savedChip = document.getElementById("savedChip");
-  if (savedChip) {
-    savedChip.onclick = function(e) { e.preventDefault(); e.stopPropagation(); toggleStackPopover(this); }; toggleStackPopover(savedChip); };
-  }
-
-  dom.groupChips.querySelectorAll(".chip").forEach((btn) => {
+  dom.groupChips.querySelectorAll(".chip[data-group]").forEach((btn) => {
     btn.onclick = () => {
       const targetGroup = btn.dataset.group;
       const isClearing = state.activeGroup === targetGroup;
@@ -311,6 +417,15 @@ function renderGroupChips() {
       }
     };
   });
+
+  const savedChip = document.getElementById("savedChip");
+  if (savedChip) {
+    savedChip.onclick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      toggleStackPopover(savedChip);
+    };
+  }
 }
 
 function renderTileHtml(lang, index, isMatch) {
@@ -379,7 +494,7 @@ function renderApp() {
   }
 
   if (visibleCount === 0) {
-    dom.mainGrid.innerHTML += `<p class="empty">${state.onlySaved && state.savedSymbols.size === 0 ? "Your My Stack list is empty. Open any language tile and click ☆ Save to My Stack to bookmark it here." : "No language matches that search. Try a shorter word, or clear active filters."}</p>`;
+    dom.mainGrid.innerHTML += `<p class="empty">No language matches that filter. Try a shorter word, or clear active filters.</p>`;
   }
 
   dom.countLabel.textContent = `${visibleCount} of ${LANGUAGES.length} shown`;
@@ -1122,6 +1237,7 @@ async function init() {
       }
     }
     if (e.key === "Escape") {
+      closeStackPopover();
       if (dom.deepModal.classList.contains("open")) {
         closeDeepModal();
       } else if (state.selectedIndex !== null) {
@@ -1157,7 +1273,9 @@ async function init() {
     openPathFinder(sharedBranch, sharedGoal);
   } else {
     let initialSymbol = "";
-    try { initialSymbol = decodeURIComponent(location.hash.slice(1)); } catch {}
+    try {
+      initialSymbol = decodeURIComponent(location.hash.slice(1));
+    } catch {}
     if (initialSymbol) {
       const foundIndex = LANGUAGES.findIndex((l) => l.symbol === initialSymbol);
       if (foundIndex >= 0) openSideDrawer(foundIndex);
@@ -1216,117 +1334,4 @@ async function init() {
   });
 }
 
-let stackPopoverEl = null;
-
-function closeStackPopover() {
-  if (stackPopoverEl) stackPopoverEl.classList.remove("open");
-}
-
-function toggleStackPopover(anchorBtn) {
-  if (!stackPopoverEl) {
-    stackPopoverEl = document.createElement("div");
-    stackPopoverEl.id = "myStackPopover";
-    stackPopoverEl.className = "stack-popover";
-    stackPopoverEl.setAttribute("role", "dialog");
-    stackPopoverEl.setAttribute("aria-label", "My Saved Stack");
-    document.body.appendChild(stackPopoverEl);
-
-    document.addEventListener("click", (e) => {
-      if (!stackPopoverEl.classList.contains("open")) return;
-      if (stackPopoverEl.contains(e.target) || e.target.closest("#savedChip")) return;
-      closeStackPopover();
-    });
-  }
-
-  if (stackPopoverEl.classList.contains("open")) {
-    closeStackPopover();
-    return;
-  }
-
-  renderStackPopover();
-
-  const rect = anchorBtn.getBoundingClientRect();
-  const popWidth = Math.min(340, window.innerWidth - 24);
-  const left = Math.max(12, Math.min(rect.right - popWidth, window.innerWidth - popWidth - 12));
-  stackPopoverEl.style.top = `${rect.bottom + 8}px`;
-  stackPopoverEl.style.left = `${left}px`;
-  stackPopoverEl.classList.add("open");
-}
-
-function renderStackPopover() {
-  if (!stackPopoverEl) return;
-
-  const savedList = [...state.savedSymbols]
-    .map((sym) => ({ sym, index: LANGUAGES.findIndex((l) => l.symbol === sym) }))
-    .filter((item) => item.index >= 0);
-
-  stackPopoverEl.innerHTML = `
-    <div class="stack-pop-head">
-      <strong style="font-size:13px;color:#fbbf24">★ My Stack (${savedList.length})</strong>
-      <button type="button" class="stack-pop-del" id="closeStackPopBtn" aria-label="Close">✕</button>
-    </div>
-
-    ${savedList.length === 0 ? `
-      <p style="margin:4px 0 8px;font-size:12.5px;color:var(--dim);line-height:1.5">
-        No languages saved yet. Open any tile and click <b>☆ Save to My Stack</b> to pin it here.
-      </p>
-    ` : `
-      <div>
-        ${savedList.map(({ index }) => {
-          const lang = LANGUAGES[index];
-          const group = getGroupById(lang.group);
-          return `
-            <div class="stack-pop-item" style="--c:${getGroupCssColor(lang.group)}">
-              <button type="button" class="stack-pop-open" data-pop-open="${index}">
-                <span class="stack-pop-sym">${escapeHtml(lang.symbol)}</span>
-                <span>
-                  <strong style="display:block;font-size:13px">${escapeHtml(lang.name)}</strong>
-                  <small style="color:var(--dim);font-size:11px">${escapeHtml(group.short)} · ${lang.year}</small>
-                </span>
-              </button>
-              <button type="button" class="stack-pop-del" data-pop-del="${escapeHtml(lang.symbol)}" title="Remove">✕</button>
-            </div>
-          `;
-        }).join("")}
-      </div>
-      <div style="display:flex;gap:8px;margin-top:10px">
-        <button type="button" class="btn-solid" id="popFilterTableBtn" style="flex:1;padding:6px 10px;font-size:12px">
-          ${state.onlySaved ? "Show all 63" : "Filter on table"}
-        </button>
-      </div>
-    `}
-  `;
-
-  document.getElementById("closeStackPopBtn").onclick = closeStackPopover;
-
-  stackPopoverEl.querySelectorAll("[data-pop-open]").forEach((btn) => {
-    btn.onclick = () => {
-      const idx = Number(btn.dataset.popOpen);
-      closeStackPopover();
-      openSideDrawer(idx);
-    };
-  });
-
-  stackPopoverEl.querySelectorAll("[data-pop-del]").forEach((btn) => {
-    btn.onclick = (e) => {
-      e.stopPropagation();
-      state.savedSymbols.delete(btn.dataset.popDel);
-      localStorage.setItem("cspt_saved", JSON.stringify([...state.savedSymbols]));
-      if (state.savedSymbols.size === 0) state.onlySaved = false;
-      renderApp();
-      renderStackPopover();
-    };
-  });
-
-  const filterBtn = document.getElementById("popFilterTableBtn");
-  if (filterBtn) {
-    filterBtn.onclick = () => {
-      state.onlySaved = !state.onlySaved;
-      renderApp();
-      closeStackPopover();
-    };
-  }
-}
-
 init();
-
