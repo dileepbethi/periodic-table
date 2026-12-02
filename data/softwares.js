@@ -1,12 +1,12 @@
 ﻿export const SW_SECTORS = [
-  { id: "eng", short: "ENG", name: "Engineering & Core Tech", colorVar: "--c-sys", description: "CAD, circuit simulation, PCB design, and industrial engineering software." },
-  { id: "gov", short: "GOV", name: "Indian Govt & e-Governance", colorVar: "--c-data", description: "Digital governance, public finance, procurement, and satellite GIS portals used in Indian offices." },
-  { id: "fin", short: "FIN", name: "Finance, Tax & Accounting", colorVar: "--c-mng", description: "GST filing, enterprise accounting, market analytics, and financial reporting tools." },
-  { id: "law", short: "LAW", name: "Law, Courts & Compliance", colorVar: "--c-esot", description: "Case management, legal research databases, corporate filings, and digital contract tools." },
-  { id: "pol", short: "POL", name: "Police, Forensics & Defence", colorVar: "--c-eng", description: "Crime tracking, cyber forensics, network packet analysis, radar GIS, and robotics." },
-  { id: "med", short: "MED", name: "Doctors & Healthcare", colorVar: "--c-scr", description: "Telemedicine, digital health records, and 3D medical imaging viewers." },
-  { id: "edu", short: "EDU", name: "Teachers & Institutions", colorVar: "--c-mng", description: "Learning management systems, lecture recording, math visualization, and academic typesetting." },
-  { id: "biz", short: "BIZ", name: "Companies & Startups", colorVar: "--c-sys", description: "Product design, agile tracking, open-source ERP, and API testing workspaces." }
+  { id: "eng", short: "ENG", name: "Engineering & Core Tech", colorVar: "--sys", description: "CAD, circuit simulation, PCB design, and industrial engineering software." },
+  { id: "gov", short: "GOV", name: "Indian Govt & e-Governance", colorVar: "--data", description: "Digital governance, public finance, procurement, and satellite GIS portals used in Indian offices." },
+  { id: "fin", short: "FIN", name: "Finance, Tax & Accounting", colorVar: "--mng", description: "GST filing, enterprise accounting, market analytics, and financial reporting tools." },
+  { id: "law", short: "LAW", name: "Law, Courts & Compliance", colorVar: "--esot", description: "Case management, legal research databases, corporate filings, and digital contract tools." },
+  { id: "pol", short: "POL", name: "Police, Forensics & Defence", colorVar: "--eng", description: "Crime tracking, cyber forensics, network packet analysis, radar GIS, and robotics." },
+  { id: "med", short: "MED", name: "Doctors & Healthcare", colorVar: "--scr", description: "Telemedicine, digital health records, and 3D medical imaging viewers." },
+  { id: "edu", short: "EDU", name: "Teachers & Institutions", colorVar: "--mng", description: "Learning management systems, lecture recording, math visualization, and academic typesetting." },
+  { id: "biz", short: "BIZ", name: "Companies & Startups", colorVar: "--sys", description: "Product design, agile tracking, open-source ERP, and API testing workspaces." }
 ];
 
 export const LICENCE_TYPES = [
@@ -329,3 +329,4 @@ export const SOFTWARES = [
     when: "Use Bruno or Hoppscotch if you want offline, Git-friendly open-source API testing without cloud lock-in."
   }
 ];
+

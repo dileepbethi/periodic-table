@@ -145,7 +145,7 @@ function renderStackPopover() {
 
   stackPopoverEl.innerHTML = `
     <div class="stack-pop-head">
-      <strong style="font-size:13px;color:#fbbf24">★ My Stack (${savedList.length})</strong>
+      <strong style="font-size:13px;color:var(--ink)">★ My Stack (${savedList.length})</strong>
       <button type="button" class="stack-pop-del" id="closeStackPopBtn" aria-label="Close">✕</button>
     </div>
 
@@ -394,7 +394,7 @@ function renderGroupChips() {
   `).join("");
 
   const savedHtml = `
-    <button class="chip" style="--c:#f59e0b" aria-pressed="${state.onlySaved || state.savedSymbols.size > 0}" id="savedChip">
+    <button class="chip" style="--c:var(--ink)" aria-pressed="${state.onlySaved}" id="savedChip">
       ★ My Stack (${state.savedSymbols.size})
     </button>
   `;
@@ -1335,3 +1335,4 @@ async function init() {
 }
 
 init();
+

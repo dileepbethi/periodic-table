@@ -5,42 +5,25 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'self'">
-  <title>Periodic Table of Industry &amp; Domain Softwares</title>
+  <title>Periodic Table of Domain Softwares</title>
   <link rel="stylesheet" href="styles.css">
-  <style>
-    .nav-switch {
-      display: inline-flex; align-items: center; gap: 6px;
-      padding: 6px 13px; border-radius: 99px;
-      border: 1px solid rgba(96, 165, 250, 0.4);
-      background: rgba(96, 165, 250, 0.12);
-      color: #93c5fd; font-size: 13px; font-weight: 700;
-      text-decoration: none; vertical-align: middle; margin-left: 8px;
-    }
-    .nav-switch:hover { border-color: #93c5fd; color: #fff; }
-    .lic-badge {
-      display: inline-block; padding: 3px 9px; border-radius: 6px;
-      font-size: 11.5px; font-weight: 700; border: 1px solid var(--line);
-      background: rgba(255, 255, 255, 0.05);
-    }
-    .lic-oss, .lic-free { color: #34d399; border-color: rgba(52, 211, 153, 0.35); }
-    .lic-student { color: #60a5fa; border-color: rgba(96, 165, 250, 0.35); }
-    .lic-paid { color: #fbbf24; border-color: rgba(251, 191, 36, 0.35); }
-  </style>
 </head>
 <body>
 <header>
   <h1>
     Periodic table of domain softwares
-    <a href="index.html" class="nav-switch" title="Switch back to Programming Languages">← Languages ↗</a>
+    <a href="index.html" class="pill" style="font-size:13px;font-weight:600;vertical-align:middle;margin-left:8px;text-decoration:none">← Languages ↗</a>
   </h1>
-  <p>Essential Indian &amp; global software tools across Engineering, Government, Finance, Law, Police/Defence, Medicine, Education, and Business — with free open-source alternatives.</p>
+  <p>Essential Indian &amp; global software tools across Engineering, Government, Finance, Law, Police/Defence, Medicine, Education, and Business — with free alternatives.</p>
   <div class="bar">
     <input id="sq" type="search" placeholder="Search AutoCAD, e-Office, Tally, CCTNS, QGIS, 3D Slicer..." aria-label="Search softwares">
     <div class="chips" id="schips"></div>
   </div>
   <div class="bar2">
-    <button class="seg" id="svg" aria-pressed="true">By sector</button>
-    <button class="seg" id="svy" aria-pressed="false">By year</button>
+    <div class="seg" role="group" aria-label="View mode">
+      <button type="button" id="svg" aria-pressed="true">By sector</button>
+      <button type="button" id="svy" aria-pressed="false">By year</button>
+    </div>
     <select id="slic" aria-label="Filter by licence"></select>
     <span class="cnt" id="scnt"></span>
   </div>
