@@ -17,7 +17,8 @@ export async function ensureSession() {
 export async function fetchAllVotes() {
   const { data, error } = await supabase
     .from("language_votes")
-    .select("user_id, symbol, category, branch");
+    .select("id, user_id, symbol, category, branch, created_at")
+    .order("created_at", { ascending: false });
   if (error) return [];
   return data || [];
 }
@@ -37,10 +38,20 @@ export async function toggleLanguageVote({ userId, symbol, category, branch, alr
 export async function fetchReviewsForSymbol(symbol) {
   const { data, error } = await supabase
     .from("language_reviews")
-    .select("id, branch, author_name, note, created_at")
+    .select("id, user_id, symbol, branch, author_name, note, created_at, updated_at")
     .eq("symbol", symbol)
     .order("created_at", { ascending: false })
-    .limit(20);
+    .limit(60);
+  if (error) return [];
+  return data || [];
+}
+
+export async function fetchRecentReviews(limit = 15) {
+  const { data, error } = await supabase
+    .from("language_reviews")
+    .select("id, symbol, branch, author_name, note, created_at")
+    .order("created_at", { ascending: false })
+    .limit(limit);
   if (error) return [];
   return data || [];
 }
@@ -55,4 +66,36 @@ export async function submitLanguageReview({ userId, symbol, branch, authorName,
       author_name: authorName,
       note
     });
+}
+
+export async function updateLanguageReview({ id, userId, note }) {
+  return supabase
+    .from("language_reviews")
+    .update({ note, updated_at: new Date().toISOString() })
+    .match({ id, user_id: userId });
+}
+
+export async function deleteLanguageReview({ id, userId }) {
+  return supabase
+    .from("language_reviews")
+    .delete()
+    .match({ id, user_id: userId });
+}
+
+export function subscribeToLive({ onVoteChange, onReviewChange }) {
+  const channel = supabase
+    .channel("cspt-live-feed")
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "language_votes" },
+      (payload) => onVoteChange && onVoteChange(payload)
+    )
+    .on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "language_reviews" },
+      (payload) => onReviewChange && onReviewChange(payload)
+    )
+    .subscribe();
+
+  return () => supabase.removeChannel(channel);
 }

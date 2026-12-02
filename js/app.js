@@ -5,7 +5,11 @@ import {
   fetchAllVotes,
   toggleLanguageVote,
   fetchReviewsForSymbol,
-  submitLanguageReview
+  fetchRecentReviews,
+  submitLanguageReview,
+  updateLanguageReview,
+  deleteLanguageReview,
+  subscribeToLive
 } from "../data/supabase.js";
 
 const state = {
@@ -19,7 +23,9 @@ const state = {
   compareIndices: [],
   userId: null,
   votes: {},
-  userVotes: new Set()
+  userVotes: new Set(),
+  liveFeed: [],
+  expandedThreads: new Set()
 };
 
 const dom = {
@@ -33,6 +39,7 @@ const dom = {
   openPathBtn: document.getElementById("openPathBtn"),
   countLabel: document.getElementById("cnt"),
   toolsBanner: document.getElementById("tl"),
+  liveTrack: document.getElementById("liveTrack"),
   mainGrid: document.getElementById("m"),
   compareTray: document.getElementById("tray"),
   sideDrawer: document.getElementById("p"),
@@ -85,6 +92,33 @@ function getTotalVotes(lang) {
   return VOTE_CATEGORIES.reduce((sum, cat) => sum + getVoteCount(lang.symbol, cat.id), 0);
 }
 
+function pushLiveEvent(item) {
+  state.liveFeed = [item, ...state.liveFeed].slice(0, 14);
+  renderLiveBar();
+}
+
+function renderLiveBar() {
+  if (!dom.liveTrack) return;
+  if (state.liveFeed.length === 0) {
+    dom.liveTrack.innerHTML = `<span style="color:var(--dim)">Live stream ready — vote or post a note on any language tile.</span>`;
+    return;
+  }
+
+  dom.liveTrack.innerHTML = state.liveFeed.map((item) => `
+    <button type="button" class="live-item" data-live-sym="${escapeHtml(item.symbol)}">
+      <b>${escapeHtml(item.symbol)}</b>
+      <span>${escapeHtml(item.text)}</span>
+    </button>
+  `).join("");
+
+  dom.liveTrack.querySelectorAll("[data-live-sym]").forEach((btn) => {
+    btn.onclick = () => {
+      const idx = LANGUAGES.findIndex((l) => l.symbol === btn.dataset.liveSym);
+      if (idx >= 0) openSideDrawer(idx);
+    };
+  });
+}
+
 async function syncVotesFromServer() {
   const rows = await fetchAllVotes();
   const nextCounts = {};
@@ -100,6 +134,7 @@ async function syncVotesFromServer() {
 
   state.votes = nextCounts;
   state.userVotes = nextUserVotes;
+  return rows;
 }
 
 function updateToolsBanner() {
@@ -375,6 +410,28 @@ function openPathFinder() {
   dom.deepBackdrop.onclick = closeDeepModal;
 }
 
+function renderSingleNoteHtml(rev) {
+  const branchName = BRANCHES.find((b) => b.code === rev.branch)?.name || rev.branch;
+  const dateStr = new Date(rev.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const isOwner = state.userId && rev.user_id === state.userId;
+
+  return `
+    <div class="rev-single" data-rev-id="${rev.id}">
+      <div class="rev-meta">
+        <span>${escapeHtml(branchName)}${rev.updated_at ? " · edited" : ""}</span>
+        <span>${escapeHtml(dateStr)}</span>
+      </div>
+      <p class="rev-text">${escapeHtml(rev.note)}</p>
+      ${isOwner ? `
+        <div class="rev-actions">
+          <button type="button" class="rev-act-btn" data-edit-rev="${rev.id}">Edit</button>
+          <button type="button" class="rev-act-btn del" data-del-rev="${rev.id}">Delete</button>
+        </div>
+      ` : ""}
+    </div>
+  `;
+}
+
 async function loadDrawerReviews(symbol) {
   const container = document.getElementById("drawerReviewsList");
   if (!container) return;
@@ -385,19 +442,114 @@ async function loadDrawerReviews(symbol) {
     return;
   }
 
-  container.innerHTML = reviews.map((rev) => {
-    const branchName = BRANCHES.find((b) => b.code === rev.branch)?.name || rev.branch;
-    const dateStr = new Date(rev.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  // Group posts by normalized author_name so duplicate posts collapse cleanly under one user card
+  const grouped = [];
+  const byAuthor = new Map();
+
+  for (const rev of reviews) {
+    const key = rev.author_name.trim().toLowerCase();
+    if (!byAuthor.has(key)) {
+      const entry = { key, authorName: rev.author_name.trim(), items: [rev] };
+      byAuthor.set(key, entry);
+      grouped.push(entry);
+    } else {
+      byAuthor.get(key).items.push(rev);
+    }
+  }
+
+  container.innerHTML = grouped.map((group) => {
+    const latest = group.items[0];
+    const extraItems = group.items.slice(1);
+    const threadKey = `${symbol}:${group.key}`;
+    const isExpanded = state.expandedThreads.has(threadKey);
+
     return `
-      <div class="rev-card">
-        <div class="rev-meta">
-          <span><strong>${escapeHtml(rev.author_name)}</strong> · ${escapeHtml(branchName)}</span>
-          <span>${escapeHtml(dateStr)}</span>
+      <div class="rev-card" data-thread-key="${escapeHtml(threadKey)}">
+        <div class="rev-meta" style="margin-bottom:6px">
+          <strong>${escapeHtml(group.authorName)}</strong>
+          ${extraItems.length > 0 ? `
+            <button type="button" class="rev-group-pill" data-toggle-thread="${escapeHtml(threadKey)}">
+              ${isExpanded ? "Hide extra" : `${group.items.length} posts · tap/hold`}
+            </button>
+          ` : ""}
         </div>
-        <p>${escapeHtml(rev.note)}</p>
+        ${renderSingleNoteHtml(latest)}
+        ${extraItems.length > 0 && isExpanded ? `
+          <div class="rev-thread-extra">
+            ${extraItems.map((item) => renderSingleNoteHtml(item)).join("")}
+          </div>
+        ` : ""}
       </div>
     `;
   }).join("");
+
+  // Toggle thread on click OR mobile long-press
+  container.querySelectorAll("[data-toggle-thread]").forEach((btn) => {
+    const tKey = btn.dataset.toggleThread;
+    const toggleFn = () => {
+      if (state.expandedThreads.has(tKey)) {
+        state.expandedThreads.delete(tKey);
+      } else {
+        state.expandedThreads.add(tKey);
+      }
+      loadDrawerReviews(symbol);
+    };
+    btn.onclick = toggleFn;
+  });
+
+  container.querySelectorAll(".rev-card[data-thread-key]").forEach((card) => {
+    let pressTimer = null;
+    const tKey = card.dataset.threadKey;
+    card.addEventListener("touchstart", () => {
+      pressTimer = setTimeout(() => {
+        if (state.expandedThreads.has(tKey)) state.expandedThreads.delete(tKey);
+        else state.expandedThreads.add(tKey);
+        loadDrawerReviews(symbol);
+      }, 450);
+    }, { passive: true });
+    card.addEventListener("touchend", () => clearTimeout(pressTimer));
+    card.addEventListener("touchmove", () => clearTimeout(pressTimer));
+  });
+
+  // Edit own note
+  container.querySelectorAll("[data-edit-rev]").forEach((btn) => {
+    btn.onclick = async () => {
+      const revId = btn.dataset.editRev;
+      const target = reviews.find((r) => String(r.id) === String(revId));
+      if (!target || !state.userId) return;
+
+      const updated = prompt("Edit your note (10–280 characters):", target.note);
+      if (updated === null) return;
+      const trimmed = updated.trim();
+      if (trimmed.length < 10 || trimmed.length > 280) {
+        alert("Note must be between 10 and 280 characters.");
+        return;
+      }
+
+      const { error } = await updateLanguageReview({ id: revId, userId: state.userId, note: trimmed });
+      if (error) {
+        alert(error.message || "Could not update note.");
+        return;
+      }
+      await loadDrawerReviews(symbol);
+    };
+  });
+
+  // Delete own note
+  container.querySelectorAll("[data-del-rev]").forEach((btn) => {
+    btn.onclick = async () => {
+      const revId = btn.dataset.delRev;
+      if (!state.userId) return;
+      if (!confirm("Delete your note permanently?")) return;
+
+      const { error } = await deleteLanguageReview({ id: revId, userId: state.userId });
+      if (error) {
+        alert(error.message || "Could not delete note.");
+        return;
+      }
+      await loadDrawerReviews(symbol);
+    };
+  });
 }
 
 function openSideDrawer(index) {
@@ -461,6 +613,9 @@ function openSideDrawer(index) {
     <p>${platformNames.map((p) => `<span class="pill">${escapeHtml(p)}</span>`).join("")}</p>
 
     <h3>Student career notes</h3>
+    <div class="disclaimer-board" role="note">
+      <strong>Disclaimer:</strong> Post responsibly. Share genuine lab, project, or placement insights only — abusive, spam, or misleading posts are strictly prohibited.
+    </div>
     <form class="rev-form" id="reviewForm">
       <div class="rev-form-row">
         <input id="revName" type="text" maxlength="40" placeholder="Your name (e.g. Dileep)" required>
@@ -789,9 +944,53 @@ async function init() {
 
   const user = await ensureSession();
   state.userId = user?.id || null;
-  await syncVotesFromServer();
+
+  const [voteRows, recentRevs] = await Promise.all([
+    syncVotesFromServer(),
+    fetchRecentReviews(10)
+  ]);
+
+  const seedEvents = [];
+  for (const r of recentRevs.slice(0, 6)) {
+    seedEvents.push({
+      symbol: r.symbol,
+      text: `${r.author_name}: "${r.note.slice(0, 38)}${r.note.length > 38 ? "…" : ""}"`
+    });
+  }
+  for (const v of voteRows.slice(0, 6)) {
+    const catLabel = VOTE_CATEGORIES.find((c) => c.id === v.category)?.label || v.category;
+    seedEvents.push({ symbol: v.symbol, text: `+1 ${catLabel}` });
+  }
+  state.liveFeed = seedEvents.slice(0, 14);
+  renderLiveBar();
+
   renderApp();
   if (state.selectedIndex !== null) openSideDrawer(state.selectedIndex);
+
+  subscribeToLive({
+    onVoteChange: async (payload) => {
+      await syncVotesFromServer();
+      renderApp();
+      if (state.selectedIndex !== null) openSideDrawer(state.selectedIndex);
+
+      if (payload.eventType === "INSERT" && payload.new) {
+        const catLabel = VOTE_CATEGORIES.find((c) => c.id === payload.new.category)?.label || payload.new.category;
+        pushLiveEvent({ symbol: payload.new.symbol, text: `+1 ${catLabel}` });
+      }
+    },
+    onReviewChange: async (payload) => {
+      const row = payload.new || payload.old;
+      if (row && state.selectedIndex !== null && LANGUAGES[state.selectedIndex].symbol === row.symbol) {
+        await loadDrawerReviews(row.symbol);
+      }
+      if (payload.eventType === "INSERT" && payload.new) {
+        pushLiveEvent({
+          symbol: payload.new.symbol,
+          text: `${payload.new.author_name}: "${payload.new.note.slice(0, 38)}${payload.new.note.length > 38 ? "…" : ""}"`
+        });
+      }
+    }
+  });
 }
 
 init();
