@@ -417,3 +417,155 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-to
 .stack-pop-del:hover {
   color: var(--ink); border-color: var(--ink);
 }
+#savedChip[aria-pressed="true"] {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #111317;
+  font-weight: 700;
+}
+#savedChip[aria-pressed="true"]:hover {
+  background: #fbbf24;
+  border-color: #fbbf24;
+  color: #111317;
+}
+.stack-popover {
+  position: fixed;
+  z-index: 60;
+  width: min(340px, calc(100vw - 24px));
+  max-height: 72vh;
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.65);
+  color: var(--ink);
+  display: none;
+}
+.stack-popover.open { display: block; }
+.stack-pop-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-bottom: 10px; margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.stack-pop-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 10px 12px; border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--c, var(--line));
+  margin-bottom: 8px;
+  transition: transform .12s ease, border-color .15s ease;
+}
+.stack-pop-item:hover {
+  transform: translateY(-1px);
+  border-color: var(--c, var(--ink));
+}
+.stack-pop-open {
+  display: flex; align-items: center; gap: 12px;
+  flex: 1; text-align: left; background: none; border: none;
+  color: var(--ink); cursor: pointer; padding: 0; font: inherit;
+}
+.stack-pop-sym {
+  font-weight: 800; font-size: 18px; letter-spacing: -0.02em;
+  color: var(--ink); min-width: 32px;
+}
+.stack-pop-del {
+  background: var(--card); border: 1px solid var(--line);
+  color: var(--dim); border-radius: 99px; width: 24px; height: 24px;
+  display: grid; place-items: center;
+  font-size: 11px; cursor: pointer;
+}
+.stack-pop-del:hover {
+  color: var(--ink); border-color: var(--ink);
+}
+#savedChip {
+  background: #f59e0b !important;
+  color: #111317 !important;
+  border-color: #f59e0b !important;
+  font-weight: 700;
+}
+#savedChip:hover {
+  background: #fbbf24 !important;
+  border-color: #fbbf24 !important;
+}
+.stack-popover {
+  position: fixed;
+  z-index: 60;
+  width: min(350px, calc(100vw - 24px));
+  max-height: 72vh;
+  overflow-y: auto;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+  color: var(--ink);
+  display: none;
+}
+.stack-popover.open {
+  display: block;
+}
+.stack-pop-head {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-bottom: 10px; margin-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+.stack-pop-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.stack-mini-tile {
+  position: relative;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--c, var(--ink));
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  transition: border-color .15s ease, transform .12s ease;
+}
+.stack-mini-tile:hover {
+  border-color: var(--c, var(--ink));
+  transform: translateY(-1px);
+}
+.stack-mini-open {
+  background: none; border: none; padding: 0; margin: 0;
+  text-align: left; color: var(--ink); cursor: pointer; font: inherit;
+  display: flex; flex-direction: column;
+}
+.stack-mini-top {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 10px; color: var(--dim);
+}
+.stack-mini-sym {
+  font-size: 18px; font-weight: 800; line-height: 1.2; margin-top: 2px;
+}
+.stack-mini-nm {
+  font-size: 11.5px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.stack-mini-del {
+  position: absolute; top: 6px; right: 6px;
+  background: var(--card); border: 1px solid var(--line);
+  color: var(--dim); border-radius: 4px; width: 18px; height: 18px;
+  font-size: 10px; line-height: 1; cursor: pointer; display: grid; place-items: center;
+}
+.stack-mini-del:hover {
+  color: #f87171; border-color: #f87171;
+}
+.sw-links {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px;
+}
+.sw-link-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 6px 12px; border-radius: 8px;
+  background: var(--bg); border: 1px solid var(--line);
+  color: var(--ink); font-size: 12.5px; font-weight: 600;
+  text-decoration: none;
+}
+.sw-link-btn:hover {
+  border-color: var(--c, var(--ink));
+}

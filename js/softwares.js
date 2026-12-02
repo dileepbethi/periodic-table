@@ -157,7 +157,12 @@ function openDrawer(idx) {
     <p style="color:var(--dim)">${esc(sec.name)} · released ${sw.year}</p>
 
     <div style="margin:10px 0">
-      <span class="lic-badge lic-${esc(sw.licence)}">${esc(getLicenceLabel(sw.licence))}</span>
+      <span class="pill" style="border-color:var(--c);color:var(--c)">${esc(getLicenceLabel(sw.licence))}</span>
+    </div>
+
+    <div class="sw-links">
+      ${sw.officialUrl ? `<a class="sw-link-btn" href="${esc(sw.officialUrl)}" target="_blank" rel="noopener noreferrer">Official Site ↗</a>` : ""}
+      ${sw.docsUrl ? `<a class="sw-link-btn" href="${esc(sw.docsUrl)}" target="_blank" rel="noopener noreferrer">Learn / Docs ↗</a>` : ""}
     </div>
 
     <h3>What it does</h3>
@@ -231,3 +236,4 @@ function init() {
 }
 
 init();
+

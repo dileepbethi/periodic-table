@@ -145,8 +145,8 @@ function renderStackPopover() {
 
   stackPopoverEl.innerHTML = `
     <div class="stack-pop-head">
-      <strong style="font-size:13px;color:var(--ink)">★ My Stack (${savedList.length})</strong>
-      <button type="button" class="stack-pop-del" id="closeStackPopBtn" aria-label="Close">✕</button>
+      <strong style="font-size:13px;color:#f59e0b">★ My Stack (${savedList.length})</strong>
+      <button type="button" class="pill" id="closeStackPopBtn" style="padding:2px 8px;font-size:11px" aria-label="Close">✕</button>
     </div>
 
     ${savedList.length === 0 ? `
@@ -154,27 +154,25 @@ function renderStackPopover() {
         No languages saved yet. Open any tile and click <b>☆ Save to My Stack</b> to pin it here.
       </p>
     ` : `
-      <div>
+      <div class="stack-pop-grid">
         ${savedList.map(({ index }) => {
           const lang = LANGUAGES[index];
           const group = getGroupById(lang.group);
           return `
-            <div class="stack-pop-item" style="--c:${getGroupCssColor(lang.group)}">
-              <button type="button" class="stack-pop-open" data-pop-open="${index}">
-                <span class="stack-pop-sym">${escapeHtml(lang.symbol)}</span>
-                <span>
-                  <strong style="display:block;font-size:13px">${escapeHtml(lang.name)}</strong>
-                  <small style="color:var(--dim);font-size:11px">${escapeHtml(group ? group.short : "")} · ${lang.year}</small>
-                </span>
+            <div class="stack-mini-tile" style="--c:${getGroupCssColor(lang.group)}">
+              <button type="button" class="stack-mini-open" data-pop-open="${index}">
+                <span class="stack-mini-top">${escapeHtml(group ? group.short : "")} · ${lang.year}</span>
+                <span class="stack-mini-sym">${escapeHtml(lang.symbol)}</span>
+                <span class="stack-mini-nm">${escapeHtml(lang.name)}</span>
               </button>
-              <button type="button" class="stack-pop-del" data-pop-del="${escapeHtml(lang.symbol)}" title="Remove">✕</button>
+              <button type="button" class="stack-mini-del" data-pop-del="${escapeHtml(lang.symbol)}" title="Remove">✕</button>
             </div>
           `;
         }).join("")}
       </div>
-      <div style="display:flex;gap:8px;margin-top:10px">
-        <button type="button" class="btn-solid" id="popFilterTableBtn" style="flex:1;padding:6px 10px;font-size:12px">
-          ${state.onlySaved ? "Show all 63" : "Filter on table"}
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <button type="button" class="btn-solid" id="popFilterTableBtn" style="flex:1;padding:7px 10px;font-size:12px">
+          ${state.onlySaved ? "Show all 63 languages" : "Highlight saved on table"}
         </button>
       </div>
     `}
@@ -394,7 +392,7 @@ function renderGroupChips() {
   `).join("");
 
   const savedHtml = `
-    <button class="chip" style="--c:var(--ink)" aria-pressed="${state.onlySaved}" id="savedChip">
+    <button class="chip" style="--c:#f59e0b" aria-pressed="${state.onlySaved || state.savedSymbols.size > 0}" id="savedChip">
       ★ My Stack (${state.savedSymbols.size})
     </button>
   `;
@@ -1335,4 +1333,6 @@ async function init() {
 }
 
 init();
+
+
 
