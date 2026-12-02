@@ -1,0 +1,616 @@
+﻿import { GROUPS, BRANCHES, PLATFORMS, LANGUAGES } from "../data/languages.js";
+import { GOALS, getRoadmapFor } from "../data/roadmaps.js";
+
+const state = {
+  searchQuery: "",
+  activeGroup: null,
+  selectedBranch: "",
+  selectedPlatform: "",
+  highlightedSymbols: null,
+  viewMode: "group",
+  selectedIndex: null,
+  compareIndices: [],
+  votes: {},
+  userVotes: new Set()
+};
+
+const dom = {
+  searchInput: document.getElementById("q"),
+  groupChips: document.getElementById("chips"),
+  viewGroupBtn: document.getElementById("vg"),
+  viewYearBtn: document.getElementById("vy"),
+  viewVotesBtn: document.getElementById("vv"),
+  branchSelect: document.getElementById("br"),
+  platformSelect: document.getElementById("pl"),
+  openPathBtn: document.getElementById("openPathBtn"),
+  countLabel: document.getElementById("cnt"),
+  toolsBanner: document.getElementById("tl"),
+  mainGrid: document.getElementById("m"),
+  compareTray: document.getElementById("tray"),
+  sideDrawer: document.getElementById("p"),
+  deepBackdrop: document.getElementById("deepBackdrop"),
+  deepModal: document.getElementById("deepModal"),
+  deepContent: document.getElementById("deepContent")
+};
+
+const VOTE_CATEGORIES = [
+  { id: "beg", label: "Best for beginners" },
+  { id: "job", label: "Best for jobs" },
+  { id: "use", label: "I use this" }
+];
+
+let lastFocusedElement = null;
+
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"]/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;"
+  }[char]));
+}
+
+function getGroupById(groupId) {
+  return GROUPS.find((g) => g.id === groupId);
+}
+
+function getGroupCssColor(groupId) {
+  const group = getGroupById(groupId);
+  return group ? `var(${group.colorVar})` : "var(--ink)";
+}
+
+function getVoteCount(symbol, category) {
+  const key = `${symbol}:${category}:${state.selectedBranch || "all"}`;
+  return state.votes[key] || 0;
+}
+
+function getTotalVotes(lang) {
+  return VOTE_CATEGORIES.reduce((sum, cat) => sum + getVoteCount(lang.symbol, cat.id), 0);
+}
+
+function updateToolsBanner() {
+  const parts = [];
+  if (state.selectedBranch) {
+    const branchObj = BRANCHES.find((b) => b.code === state.selectedBranch);
+    if (branchObj) parts.push(`Common tools: ${branchObj.tools}`);
+  }
+  if (state.highlightedSymbols && state.highlightedSymbols.length > 0) {
+    parts.push(`Path active: ${state.highlightedSymbols.join(" → ")}`);
+  }
+
+  dom.openPathBtn.classList.toggle("active", Boolean(state.highlightedSymbols));
+
+  if (parts.length > 0) {
+    dom.toolsBanner.innerHTML = `
+      <span>${escapeHtml(parts.join(" · "))}</span>
+      ${state.highlightedSymbols ? `<button type="button" class="pill" id="clearPathFilterBtn">Clear path</button>` : ""}
+    `;
+    const clearBtn = document.getElementById("clearPathFilterBtn");
+    if (clearBtn) {
+      clearBtn.onclick = () => {
+        state.highlightedSymbols = null;
+        updateToolsBanner();
+        renderApp();
+      };
+    }
+  } else {
+    dom.toolsBanner.innerHTML = "";
+  }
+}
+
+function matchesFilters(lang) {
+  if (state.highlightedSymbols && !state.highlightedSymbols.includes(lang.symbol)) return false;
+  if (state.activeGroup && lang.group !== state.activeGroup) return false;
+  if (state.selectedBranch && !lang.branches.includes(state.selectedBranch)) return false;
+  if (state.selectedPlatform && !lang.platforms.includes(state.selectedPlatform)) return false;
+
+  const query = state.searchQuery.trim().toLowerCase();
+  if (!query) return true;
+
+  const searchableText = [
+    lang.symbol,
+    lang.name,
+    lang.year,
+    lang.memory,
+    lang.interop,
+    ...lang.usedIn,
+    lang.guide.full,
+    ...lang.guide.capabilities
+  ].join(" ").toLowerCase();
+
+  return searchableText.includes(query);
+}
+
+function renderGroupChips() {
+  dom.groupChips.innerHTML = GROUPS.map((group) => `
+    <button class="chip" style="--c:var(${group.colorVar})" aria-pressed="${state.activeGroup === group.id}" data-group="${group.id}">
+      <i></i>${escapeHtml(group.short)}
+    </button>
+  `).join("");
+
+  dom.groupChips.querySelectorAll(".chip").forEach((btn) => {
+    btn.onclick = () => {
+      state.activeGroup = state.activeGroup === btn.dataset.group ? null : btn.dataset.group;
+      renderApp();
+    };
+  });
+}
+
+function renderTileHtml(lang, index, isMatch) {
+  const topLabel = state.viewMode === "votes" ? `+${getTotalVotes(lang)}` : lang.year;
+  const isCurrent = state.selectedIndex === index ? 'aria-current="true"' : "";
+
+  return `
+    <div class="t${isMatch ? "" : " off"}" style="--c:${getGroupCssColor(lang.group)}" ${isCurrent}>
+      <button type="button" class="t-main" data-index="${index}">
+        <small>${topLabel}</small>
+        <span class="sym">${escapeHtml(lang.symbol)}</span>
+        <span class="nm">${escapeHtml(lang.name)}</span>
+      </button>
+      <button type="button" class="q-btn" data-deep="${index}" aria-label="Learn more about ${escapeHtml(lang.name)}">?</button>
+    </div>
+  `;
+}
+
+function renderApp() {
+  renderGroupChips();
+
+  let visibleCount = 0;
+  const indexedLanguages = LANGUAGES.map((lang, index) => ({ lang, index }));
+
+  const buildTiles = (list) => list.map(({ lang, index }) => {
+    const isMatch = matchesFilters(lang);
+    if (isMatch) visibleCount++;
+    return renderTileHtml(lang, index, isMatch);
+  }).join("");
+
+  if (state.viewMode !== "group") {
+    const sorted = [...indexedLanguages].sort((a, b) => {
+      if (state.viewMode === "year") {
+        return a.lang.year - b.lang.year || a.index - b.index;
+      }
+      return getTotalVotes(b.lang) - getTotalVotes(a.lang) || a.index - b.index;
+    });
+
+    const heading = state.viewMode === "year" ? "Oldest to newest" : "Most voted";
+    const subtext = state.viewMode === "year"
+      ? "Year each language first appeared. Tile colour shows its group."
+      : "Total votes in the selected branch. Tile colour shows its group.";
+
+    dom.mainGrid.innerHTML = `
+      <section class="grp" style="--c:var(--ink)">
+        <div>
+          <h2>${heading}</h2>
+          <p>${subtext}</p>
+        </div>
+        <div class="tiles">${buildTiles(sorted)}</div>
+      </section>
+    `;
+  } else {
+    dom.mainGrid.innerHTML = GROUPS.map((group) => {
+      const groupItems = indexedLanguages.filter(({ lang }) => lang.group === group.id);
+      return `
+        <section class="grp" style="--c:var(${group.colorVar})">
+          <div>
+            <h2>${escapeHtml(group.name)}</h2>
+            <p>${escapeHtml(group.description)}</p>
+          </div>
+          <div class="tiles">${buildTiles(groupItems)}</div>
+        </section>
+      `;
+    }).join("");
+  }
+
+  if (visibleCount === 0) {
+    dom.mainGrid.innerHTML += `<p class="empty">No language matches that search. Try a shorter word, or clear active filters.</p>`;
+  }
+
+  dom.countLabel.textContent = `${visibleCount} of ${LANGUAGES.length} shown`;
+  dom.viewGroupBtn.setAttribute("aria-pressed", state.viewMode === "group");
+  dom.viewYearBtn.setAttribute("aria-pressed", state.viewMode === "year");
+  dom.viewVotesBtn.setAttribute("aria-pressed", state.viewMode === "votes");
+
+  dom.mainGrid.querySelectorAll(".t-main").forEach((btn) => {
+    btn.onclick = () => openSideDrawer(Number(btn.dataset.index));
+  });
+
+  dom.mainGrid.querySelectorAll(".q-btn").forEach((btn) => {
+    btn.onclick = (event) => {
+      event.stopPropagation();
+      openDeepModal(Number(btn.dataset.deep));
+    };
+  });
+}
+
+function openPathFinder() {
+  lastFocusedElement = document.activeElement;
+  let chosenBranch = state.selectedBranch || "cs";
+  let chosenGoal = "first_job";
+
+  dom.deepModal.style.setProperty("--c", "var(--ink)");
+
+  function renderPathBody() {
+    const roadmap = getRoadmapFor(chosenBranch, chosenGoal, BRANCHES);
+
+    dom.deepContent.innerHTML = `
+      <div class="deep-head">
+        <div>
+          <div style="color:var(--dim);font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase">
+            Branch & Goal Path Finder
+          </div>
+          <h2 class="deep-title">${escapeHtml(roadmap.title)}</h2>
+          <div class="deep-sub">${escapeHtml(roadmap.summary)}</div>
+        </div>
+        <button class="deep-close" id="closeDeepBtn" aria-label="Close">✕</button>
+      </div>
+
+      <div class="path-selectors">
+        <div class="path-field">
+          <label for="pfBranch">Your branch</label>
+          <select id="pfBranch">
+            ${BRANCHES.map((b) => `<option value="${b.code}" ${b.code === chosenBranch ? "selected" : ""}>${escapeHtml(b.name)}</option>`).join("")}
+          </select>
+        </div>
+        <div class="path-field">
+          <label for="pfGoal">Target goal</label>
+          <select id="pfGoal">
+            ${GOALS.map((g) => `<option value="${g.id}" ${g.id === chosenGoal ? "selected" : ""}>${escapeHtml(g.label)}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+
+      <div class="deep-section">
+        <h4>Recommended learning sequence</h4>
+        <div class="path-steps">
+          ${roadmap.picks.map((pick) => {
+            const langIndex = LANGUAGES.findIndex((l) => l.symbol === pick.symbol);
+            const lang = LANGUAGES[langIndex];
+            const colorVar = lang ? getGroupCssColor(lang.group) : "var(--ink)";
+            const yearLabel = lang ? lang.year : "";
+            const nameLabel = lang ? lang.name : pick.symbol;
+
+            return `
+              <div class="path-step" style="--c:${colorVar}">
+                <div class="path-tile-badge" aria-hidden="true">
+                  <small>${yearLabel}</small>
+                  <span class="path-step-sym">${escapeHtml(pick.symbol)}</span>
+                </div>
+                <div class="path-step-body">
+                  <h5>${escapeHtml(pick.step)} — ${escapeHtml(nameLabel)}</h5>
+                  <p>${escapeHtml(pick.reason)}</p>
+                </div>
+                ${langIndex >= 0 ? `<button type="button" class="pill" data-inspect="${langIndex}">Guide</button>` : ""}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      </div>
+
+      <div class="deep-section">
+        <h4>Core tools for ${escapeHtml(roadmap.branchName)}</h4>
+        <div>
+          ${roadmap.tools.split(",").map((tool) => `<span class="deep-chip">${escapeHtml(tool.trim())}</span>`).join("")}
+        </div>
+      </div>
+
+      <div class="path-footer">
+        <button type="button" class="btn-solid" id="highlightPathBtn">Highlight on table</button>
+        <button type="button" class="pill" id="resetPathBtn">Show all languages</button>
+      </div>
+    `;
+
+    document.getElementById("closeDeepBtn").onclick = closeDeepModal;
+    document.getElementById("pfBranch").onchange = (e) => {
+      chosenBranch = e.target.value;
+      renderPathBody();
+    };
+    document.getElementById("pfGoal").onchange = (e) => {
+      chosenGoal = e.target.value;
+      renderPathBody();
+    };
+
+    dom.deepContent.querySelectorAll("[data-inspect]").forEach((btn) => {
+      btn.onclick = () => openDeepModal(Number(btn.dataset.inspect));
+    });
+
+    document.getElementById("highlightPathBtn").onclick = () => {
+      state.highlightedSymbols = roadmap.picks.map((p) => p.symbol);
+      state.activeGroup = null;
+      state.selectedBranch = "";
+      state.selectedPlatform = "";
+      dom.branchSelect.value = "";
+      dom.platformSelect.value = "";
+      updateToolsBanner();
+      renderApp();
+      closeDeepModal();
+    };
+
+    document.getElementById("resetPathBtn").onclick = () => {
+      state.highlightedSymbols = null;
+      updateToolsBanner();
+      renderApp();
+      closeDeepModal();
+    };
+  }
+
+  renderPathBody();
+  dom.deepModal.classList.add("open");
+  dom.deepBackdrop.classList.add("on");
+  document.body.style.overflow = "hidden";
+  document.getElementById("closeDeepBtn").focus();
+  dom.deepBackdrop.onclick = closeDeepModal;
+}
+
+function openSideDrawer(index) {
+  state.selectedIndex = index;
+  const lang = LANGUAGES[index];
+  const group = getGroupById(lang.group);
+
+  history.replaceState(null, "", "#" + encodeURIComponent(lang.symbol));
+
+  dom.sideDrawer.style.setProperty("--c", getGroupCssColor(lang.group));
+  dom.sideDrawer.classList.add("open");
+
+  const branchNames = lang.branches.map((code) => BRANCHES.find((b) => b.code === code)?.name || code);
+  const platformNames = lang.platforms.map((code) => PLATFORMS.find((p) => p.code === code)?.name || code);
+  const siblings = LANGUAGES
+    .map((item, idx) => ({ item, idx }))
+    .filter(({ item, idx }) => item.group === lang.group && idx !== index);
+
+  dom.sideDrawer.innerHTML = `
+    <button class="x" id="closeDrawerBtn">Close</button>
+    <div class="big sym">${escapeHtml(lang.symbol)}</div>
+    <h2 style="margin:6px 0 0;font-size:26px">${escapeHtml(lang.name)}</h2>
+    <p style="color:var(--dim)">${escapeHtml(group.name)} · first released ${lang.year}</p>
+
+    <button class="pill" id="compareToggleBtn" aria-pressed="${state.compareIndices.includes(index)}">
+      ${state.compareIndices.includes(index) ? "Remove from compare" : "Add to compare"}
+    </button>
+    <button class="pill" id="openDeepFromDrawerBtn">Full guide & example</button>
+
+    <h3>How it manages memory</h3>
+    <p>${escapeHtml(lang.memory)}</p>
+
+    <h3>How it connects to other code</h3>
+    <p>${escapeHtml(lang.interop)}</p>
+
+    <h3>Where it shows up</h3>
+    <p>${lang.usedIn.map((item) => `<span class="pill">${escapeHtml(item)}</span>`).join("")}</p>
+
+    <h3>Commonly used in</h3>
+    <p>${branchNames.map((b) => `<span class="pill">${escapeHtml(b)}</span>`).join("")}</p>
+
+    <h3>Runs on</h3>
+    <p>${platformNames.map((p) => `<span class="pill">${escapeHtml(p)}</span>`).join("")}</p>
+
+    <h3>Others in this group</h3>
+    <p>${siblings.map(({ item, idx }) => `<button class="pill" data-sibling="${idx}">${escapeHtml(item.name)}</button>`).join("")}</p>
+  `;
+
+  document.getElementById("closeDrawerBtn").onclick = closeSideDrawer;
+  document.getElementById("compareToggleBtn").onclick = () => {
+    toggleCompare(index);
+    openSideDrawer(index);
+  };
+  document.getElementById("openDeepFromDrawerBtn").onclick = () => openDeepModal(index);
+
+  dom.sideDrawer.querySelectorAll("[data-sibling]").forEach((btn) => {
+    btn.onclick = () => openSideDrawer(Number(btn.dataset.sibling));
+  });
+
+  renderApp();
+  document.getElementById("closeDrawerBtn").focus();
+}
+
+function closeSideDrawer() {
+  state.selectedIndex = null;
+  dom.sideDrawer.classList.remove("open");
+  history.replaceState(null, "", location.pathname);
+  renderApp();
+}
+
+function openDeepModal(index) {
+  lastFocusedElement = document.activeElement;
+  const lang = LANGUAGES[index];
+  const group = getGroupById(lang.group);
+  const guide = lang.guide;
+
+  const branchNames = lang.branches.map((code) => BRANCHES.find((b) => b.code === code)?.name || code);
+  const platformNames = lang.platforms.map((code) => PLATFORMS.find((p) => p.code === code)?.name || code);
+
+  dom.deepModal.style.setProperty("--c", getGroupCssColor(lang.group));
+  dom.deepContent.innerHTML = `
+    <div class="deep-head">
+      <div>
+        <div style="color:var(--c);font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase">
+          ${escapeHtml(group.name)} · ${lang.year}
+        </div>
+        <h2 class="deep-title" style="color:var(--c)">${escapeHtml(guide.full)}</h2>
+        <div class="deep-sub">${escapeHtml(lang.symbol)} · ${escapeHtml(lang.name)} · ${branchNames.join(" · ")}</div>
+      </div>
+      <button class="deep-close" id="closeDeepBtn" aria-label="Close details">✕</button>
+    </div>
+
+    <div class="deep-section">
+      <h4>What it is</h4>
+      <p>${escapeHtml(guide.what)}</p>
+    </div>
+
+    <div class="deep-section">
+      <h4>What it exactly does</h4>
+      <p>${escapeHtml(guide.does)}</p>
+    </div>
+
+    <div class="deep-section">
+      <h4>What you can build with it</h4>
+      <ul class="deep-list">
+        ${guide.capabilities.map((cap) => `<li>${escapeHtml(cap)}</li>`).join("")}
+      </ul>
+    </div>
+
+    <div class="deep-section">
+      <h4>Quick example</h4>
+      <div class="deep-code">${escapeHtml(guide.example)}</div>
+    </div>
+
+    <div class="deep-section">
+      <h4>When to use / When not</h4>
+      <p>${escapeHtml(guide.when)}</p>
+    </div>
+
+    <div class="deep-section">
+      <h4>Stack details</h4>
+      <div>
+        ${branchNames.map((b) => `<span class="deep-chip">${escapeHtml(b)}</span>`).join("")}
+        ${platformNames.map((p) => `<span class="deep-chip">${escapeHtml(p)}</span>`).join("")}
+      </div>
+      <p style="margin-top:10px;font-size:11.5px;color:var(--dim)">
+        Memory: ${escapeHtml(lang.memory)}<br>
+        Connects: ${escapeHtml(lang.interop)}
+      </p>
+    </div>
+  `;
+
+  dom.deepModal.classList.add("open");
+  dom.deepBackdrop.classList.add("on");
+  document.body.style.overflow = "hidden";
+
+  const closeBtn = document.getElementById("closeDeepBtn");
+  closeBtn.onclick = closeDeepModal;
+  closeBtn.focus();
+  dom.deepBackdrop.onclick = closeDeepModal;
+}
+
+function closeDeepModal() {
+  dom.deepModal.classList.remove("open");
+  dom.deepBackdrop.classList.remove("on");
+  document.body.style.overflow = "";
+  if (lastFocusedElement && lastFocusedElement.focus) {
+    lastFocusedElement.focus();
+  }
+}
+
+function toggleCompare(index) {
+  if (state.compareIndices.includes(index)) {
+    state.compareIndices = state.compareIndices.filter((i) => i !== index);
+  } else {
+    state.compareIndices = [...state.compareIndices.slice(-1), index];
+  }
+  renderCompareTray();
+}
+
+function renderCompareTray() {
+  const count = state.compareIndices.length;
+  dom.compareTray.classList.toggle("on", count > 0);
+
+  if (count === 0) {
+    dom.compareTray.innerHTML = "";
+    return;
+  }
+
+  const names = state.compareIndices.map((i) => escapeHtml(LANGUAGES[i].name)).join(" vs ");
+  const promptText = count < 2 ? " (pick one more)" : "";
+  const compareBtn = count === 2 ? `<button id="runCompareBtn">Compare</button>` : "";
+
+  dom.compareTray.innerHTML = `${names}${promptText}${compareBtn}<button id="clearCompareBtn">Clear</button>`;
+
+  document.getElementById("clearCompareBtn").onclick = () => {
+    state.compareIndices = [];
+    renderCompareTray();
+    if (state.selectedIndex !== null) openSideDrawer(state.selectedIndex);
+  };
+
+  if (count === 2) {
+    document.getElementById("runCompareBtn").onclick = openCompareView;
+  }
+}
+
+function openCompareView() {
+  const [langA, langB] = state.compareIndices.map((i) => LANGUAGES[i]);
+  const rows = [
+    ["Group", (l) => getGroupById(l.group).name],
+    ["Released", (l) => l.year],
+    ["Memory", (l) => l.memory],
+    ["Connects via", (l) => l.interop],
+    ["Used in", (l) => l.usedIn.join(", ")]
+  ];
+
+  state.selectedIndex = null;
+  dom.sideDrawer.style.setProperty("--c", "var(--ink)");
+  dom.sideDrawer.classList.add("open");
+  dom.sideDrawer.innerHTML = `
+    <button class="x" id="closeDrawerBtn">Close</button>
+    <h2 style="margin:6px 0 0;font-size:24px">${escapeHtml(langA.name)} vs ${escapeHtml(langB.name)}</h2>
+    <table class="cmp">
+      <tr><th></th><th>${escapeHtml(langA.name)}</th><th>${escapeHtml(langB.name)}</th></tr>
+      ${rows.map(([label, getter]) => `
+        <tr>
+          <th>${label}</th>
+          <td>${escapeHtml(getter(langA))}</td>
+          <td>${escapeHtml(getter(langB))}</td>
+        </tr>
+      `).join("")}
+    </table>
+  `;
+
+  document.getElementById("closeDrawerBtn").onclick = closeSideDrawer;
+  document.getElementById("closeDrawerBtn").focus();
+}
+
+function init() {
+  dom.branchSelect.innerHTML =
+    `<option value="">All branches</option>` +
+    BRANCHES.map((b) => `<option value="${b.code}">${b.name}</option>`).join("");
+
+  dom.platformSelect.innerHTML =
+    `<option value="">All platforms</option>` +
+    PLATFORMS.map((p) => `<option value="${p.code}">${p.name}</option>`).join("");
+
+  dom.searchInput.oninput = (e) => {
+    state.searchQuery = e.target.value;
+    renderApp();
+  };
+
+  dom.viewGroupBtn.onclick = () => { state.viewMode = "group"; renderApp(); };
+  dom.viewYearBtn.onclick = () => { state.viewMode = "year"; renderApp(); };
+  dom.viewVotesBtn.onclick = () => { state.viewMode = "votes"; renderApp(); };
+  dom.openPathBtn.onclick = openPathFinder;
+
+  dom.branchSelect.onchange = (e) => {
+    state.selectedBranch = e.target.value;
+    state.highlightedSymbols = null;
+    updateToolsBanner();
+    renderApp();
+  };
+
+  dom.platformSelect.onchange = (e) => {
+    state.selectedPlatform = e.target.value;
+    state.highlightedSymbols = null;
+    updateToolsBanner();
+    renderApp();
+  };
+
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (dom.deepModal.classList.contains("open")) {
+        closeDeepModal();
+      } else if (state.selectedIndex !== null) {
+        closeSideDrawer();
+      }
+    }
+    if (e.key === "/" && document.activeElement !== dom.searchInput) {
+      e.preventDefault();
+      dom.searchInput.focus();
+    }
+  });
+
+  renderApp();
+
+  const initialSymbol = decodeURIComponent(location.hash.slice(1));
+  if (initialSymbol) {
+    const foundIndex = LANGUAGES.findIndex((l) => l.symbol === initialSymbol);
+    if (foundIndex >= 0) openSideDrawer(foundIndex);
+  }
+}
+
+init();
