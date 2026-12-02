@@ -64,7 +64,8 @@ const VOTE_CATEGORIES = [
 let lastFocusedElement = null;
 
 function escapeHtml(text) {
-  return String(text).replace(/[&<>"]/g, (char) => ({
+  return String(text).replace(/[&<>"']/g, (char) => ({
+    "'": "&#39;",
     "&": "&amp;",
     "<": "&lt;",
     ">": "&gt;",
@@ -291,7 +292,7 @@ function renderGroupChips() {
 
   const savedChip = document.getElementById("savedChip");
   if (savedChip) {
-    savedChip.onclick = (e) => { e.stopPropagation(); toggleStackPopover(savedChip); };
+    savedChip.onclick = function(e) { e.preventDefault(); e.stopPropagation(); toggleStackPopover(this); }; toggleStackPopover(savedChip); };
   }
 
   dom.groupChips.querySelectorAll(".chip").forEach((btn) => {
@@ -1155,7 +1156,8 @@ async function init() {
   if (sharedBranch && sharedGoal) {
     openPathFinder(sharedBranch, sharedGoal);
   } else {
-    const initialSymbol = decodeURIComponent(location.hash.slice(1));
+    let initialSymbol = "";
+    try { initialSymbol = decodeURIComponent(location.hash.slice(1)); } catch {}
     if (initialSymbol) {
       const foundIndex = LANGUAGES.findIndex((l) => l.symbol === initialSymbol);
       if (foundIndex >= 0) openSideDrawer(foundIndex);
@@ -1327,3 +1329,4 @@ function renderStackPopover() {
 }
 
 init();
+
