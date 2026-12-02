@@ -277,8 +277,18 @@ function renderGroupChips() {
 
   dom.groupChips.querySelectorAll(".chip").forEach((btn) => {
     btn.onclick = () => {
-      state.activeGroup = state.activeGroup === btn.dataset.group ? null : btn.dataset.group;
+      const targetGroup = btn.dataset.group;
+      const isClearing = state.activeGroup === targetGroup;
+      state.activeGroup = isClearing ? null : targetGroup;
+      state.viewMode = "group";
       renderApp();
+
+      if (!isClearing) {
+        const section = dom.mainGrid.querySelector(`section.grp[data-group-id="${targetGroup}"]`);
+        if (section) {
+          section.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      }
     };
   });
 }
@@ -337,7 +347,7 @@ function renderApp() {
     dom.mainGrid.innerHTML = GROUPS.map((group) => {
       const groupItems = indexedLanguages.filter(({ lang }) => lang.group === group.id);
       return `
-        <section class="grp" style="--c:var(${group.colorVar})">
+        <section class="grp" data-group-id="${group.id}" style="--c:var(${group.colorVar})">
           <div>
             <h2>${escapeHtml(group.name)}</h2>
             <p>${escapeHtml(group.description)}</p>
@@ -1078,3 +1088,4 @@ async function init() {
 }
 
 init();
+
