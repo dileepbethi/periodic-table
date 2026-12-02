@@ -291,9 +291,7 @@ function renderGroupChips() {
 
   const savedChip = document.getElementById("savedChip");
   if (savedChip) {
-    savedChip.onclick = () => {
-      openMyStackModal();
-    };
+    savedChip.onclick = (e) => { e.stopPropagation(); toggleStackPopover(savedChip); };
   }
 
   dom.groupChips.querySelectorAll(".chip").forEach((btn) => {
@@ -398,103 +396,6 @@ function renderApp() {
       openDeepModal(Number(btn.dataset.deep));
     };
   });
-}
-
-function openMyStackModal() {
-  lastFocusedElement = document.activeElement;
-  dom.deepModal.style.setProperty("--c", "#f59e0b");
-
-  function renderStackBody() {
-    const savedList = [...state.savedSymbols]
-      .map((sym) => ({ sym, index: LANGUAGES.findIndex((l) => l.symbol === sym) }))
-      .filter((item) => item.index >= 0);
-
-    dom.deepContent.innerHTML = `
-      <div class="deep-head">
-        <div>
-          <div style="color:#f59e0b;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase">
-            Personal Study Tracker
-          </div>
-          <h2 class="deep-title">★ My Stack (${savedList.length})</h2>
-          <div class="deep-sub">Languages you bookmarked in this browser for quick revision.</div>
-        </div>
-        <button class="deep-close" id="closeDeepBtn" aria-label="Close">✕</button>
-      </div>
-
-      ${savedList.length === 0 ? `
-        <div class="deep-section">
-          <p style="color:var(--dim)">Your My Stack list is empty. Open any language tile on the table and click <strong>☆ Save to My Stack</strong> to add it here.</p>
-        </div>
-      ` : `
-        <div class="deep-section">
-          <div class="path-steps">
-            ${savedList.map(({ index }) => {
-              const lang = LANGUAGES[index];
-              const group = getGroupById(lang.group);
-              return `
-                <div class="path-step" style="--c:${getGroupCssColor(lang.group)}">
-                  <div class="path-tile-badge" aria-hidden="true">
-                    <small>${lang.year}</small>
-                    <span class="path-step-sym">${escapeHtml(lang.symbol)}</span>
-                  </div>
-                  <div class="path-step-body">
-                    <h5>${escapeHtml(lang.name)}</h5>
-                    <p>${escapeHtml(group.name)} · ${escapeHtml(lang.usedIn.slice(0, 2).join(", "))}</p>
-                  </div>
-                  <div style="display:flex;gap:6px;flex-shrink:0">
-                    <button type="button" class="pill" data-open-saved="${index}">Open</button>
-                    <button type="button" class="pill" data-remove-saved="${escapeHtml(lang.symbol)}">Remove</button>
-                  </div>
-                </div>
-              `;
-            }).join("")}
-          </div>
-        </div>
-      `}
-
-      <div class="path-footer">
-        ${savedList.length > 0 ? `<button type="button" class="btn-solid" id="filterStackOnTableBtn">${state.onlySaved ? "Show all languages" : "Filter on table"}</button>` : ""}
-        <button type="button" class="pill" id="doneStackBtn">Done</button>
-      </div>
-    `;
-
-    document.getElementById("closeDeepBtn").onclick = closeDeepModal;
-    document.getElementById("doneStackBtn").onclick = closeDeepModal;
-
-    dom.deepContent.querySelectorAll("[data-open-saved]").forEach((btn) => {
-      btn.onclick = () => {
-        const idx = Number(btn.dataset.openSaved);
-        closeDeepModal();
-        openSideDrawer(idx);
-      };
-    });
-
-    dom.deepContent.querySelectorAll("[data-remove-saved]").forEach((btn) => {
-      btn.onclick = () => {
-        state.savedSymbols.delete(btn.dataset.removeSaved);
-        localStorage.setItem("cspt_saved", JSON.stringify([...state.savedSymbols]));
-        if (state.savedSymbols.size === 0) state.onlySaved = false;
-        renderApp();
-        renderStackBody();
-      };
-    });
-
-    const filterBtn = document.getElementById("filterStackOnTableBtn");
-    if (filterBtn) {
-      filterBtn.onclick = () => {
-        state.onlySaved = !state.onlySaved;
-        renderApp();
-        closeDeepModal();
-      };
-    }
-  }
-
-  renderStackBody();
-  dom.deepModal.classList.add("open");
-  dom.deepBackdrop.classList.add("on");
-  document.body.style.overflow = "hidden";
-  document.getElementById("closeDeepBtn").focus();
-  dom.deepBackdrop.onclick = closeDeepModal;
 }
 
 function openPathFinder(initialBranch = null, initialGoal = null) {
@@ -1313,8 +1214,116 @@ async function init() {
   });
 }
 
+let stackPopoverEl = null;
+
+function closeStackPopover() {
+  if (stackPopoverEl) stackPopoverEl.classList.remove("open");
+}
+
+function toggleStackPopover(anchorBtn) {
+  if (!stackPopoverEl) {
+    stackPopoverEl = document.createElement("div");
+    stackPopoverEl.id = "myStackPopover";
+    stackPopoverEl.className = "stack-popover";
+    stackPopoverEl.setAttribute("role", "dialog");
+    stackPopoverEl.setAttribute("aria-label", "My Saved Stack");
+    document.body.appendChild(stackPopoverEl);
+
+    document.addEventListener("click", (e) => {
+      if (!stackPopoverEl.classList.contains("open")) return;
+      if (stackPopoverEl.contains(e.target) || e.target.closest("#savedChip")) return;
+      closeStackPopover();
+    });
+  }
+
+  if (stackPopoverEl.classList.contains("open")) {
+    closeStackPopover();
+    return;
+  }
+
+  renderStackPopover();
+
+  const rect = anchorBtn.getBoundingClientRect();
+  const popWidth = Math.min(340, window.innerWidth - 24);
+  const left = Math.max(12, Math.min(rect.right - popWidth, window.innerWidth - popWidth - 12));
+  stackPopoverEl.style.top = `${rect.bottom + 8}px`;
+  stackPopoverEl.style.left = `${left}px`;
+  stackPopoverEl.classList.add("open");
+}
+
+function renderStackPopover() {
+  if (!stackPopoverEl) return;
+
+  const savedList = [...state.savedSymbols]
+    .map((sym) => ({ sym, index: LANGUAGES.findIndex((l) => l.symbol === sym) }))
+    .filter((item) => item.index >= 0);
+
+  stackPopoverEl.innerHTML = `
+    <div class="stack-pop-head">
+      <strong style="font-size:13px;color:#fbbf24">★ My Stack (${savedList.length})</strong>
+      <button type="button" class="stack-pop-del" id="closeStackPopBtn" aria-label="Close">✕</button>
+    </div>
+
+    ${savedList.length === 0 ? `
+      <p style="margin:4px 0 8px;font-size:12.5px;color:var(--dim);line-height:1.5">
+        No languages saved yet. Open any tile and click <b>☆ Save to My Stack</b> to pin it here.
+      </p>
+    ` : `
+      <div>
+        ${savedList.map(({ index }) => {
+          const lang = LANGUAGES[index];
+          const group = getGroupById(lang.group);
+          return `
+            <div class="stack-pop-item" style="--c:${getGroupCssColor(lang.group)}">
+              <button type="button" class="stack-pop-open" data-pop-open="${index}">
+                <span class="stack-pop-sym">${escapeHtml(lang.symbol)}</span>
+                <span>
+                  <strong style="display:block;font-size:13px">${escapeHtml(lang.name)}</strong>
+                  <small style="color:var(--dim);font-size:11px">${escapeHtml(group.short)} · ${lang.year}</small>
+                </span>
+              </button>
+              <button type="button" class="stack-pop-del" data-pop-del="${escapeHtml(lang.symbol)}" title="Remove">✕</button>
+            </div>
+          `;
+        }).join("")}
+      </div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button type="button" class="btn-solid" id="popFilterTableBtn" style="flex:1;padding:6px 10px;font-size:12px">
+          ${state.onlySaved ? "Show all 63" : "Filter on table"}
+        </button>
+      </div>
+    `}
+  `;
+
+  document.getElementById("closeStackPopBtn").onclick = closeStackPopover;
+
+  stackPopoverEl.querySelectorAll("[data-pop-open]").forEach((btn) => {
+    btn.onclick = () => {
+      const idx = Number(btn.dataset.popOpen);
+      closeStackPopover();
+      openSideDrawer(idx);
+    };
+  });
+
+  stackPopoverEl.querySelectorAll("[data-pop-del]").forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      state.savedSymbols.delete(btn.dataset.popDel);
+      localStorage.setItem("cspt_saved", JSON.stringify([...state.savedSymbols]));
+      if (state.savedSymbols.size === 0) state.onlySaved = false;
+      renderApp();
+      renderStackPopover();
+    };
+  });
+
+  const filterBtn = document.getElementById("popFilterTableBtn");
+  if (filterBtn) {
+    filterBtn.onclick = () => {
+      state.onlySaved = !state.onlySaved;
+      renderApp();
+      closeStackPopover();
+    };
+  }
+}
+
 init();
-
-
-
-
