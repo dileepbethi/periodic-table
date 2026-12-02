@@ -46,6 +46,28 @@ export async function fetchReviewsForSymbol(symbol) {
   return data || [];
 }
 
+export async function fetchUpvotesForReviews(reviewIds) {
+  if (!reviewIds || reviewIds.length === 0) return [];
+  const { data, error } = await supabase
+    .from("review_upvotes")
+    .select("review_id, user_id")
+    .in("review_id", reviewIds);
+  if (error) return [];
+  return data || [];
+}
+
+export async function toggleReviewUpvote({ reviewId, userId, alreadyUpvoted }) {
+  if (alreadyUpvoted) {
+    return supabase
+      .from("review_upvotes")
+      .delete()
+      .match({ review_id: reviewId, user_id: userId });
+  }
+  return supabase
+    .from("review_upvotes")
+    .insert({ review_id: reviewId, user_id: userId });
+}
+
 export async function fetchRecentReviews(limit = 15) {
   const { data, error } = await supabase
     .from("language_reviews")

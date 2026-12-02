@@ -5,6 +5,8 @@ import {
   fetchAllVotes,
   toggleLanguageVote,
   fetchReviewsForSymbol,
+  fetchUpvotesForReviews,
+  toggleReviewUpvote,
   fetchRecentReviews,
   submitLanguageReview,
   updateLanguageReview,
@@ -236,6 +238,7 @@ function updateToolsBanner() {
     if (clearBtn) {
       clearBtn.onclick = () => {
         state.highlightedSymbols = null;
+        history.replaceState(null, "", location.pathname + location.hash);
         updateToolsBanner();
         renderApp();
       };
@@ -379,14 +382,22 @@ function renderApp() {
   });
 }
 
-function openPathFinder() {
+function openPathFinder(initialBranch = null, initialGoal = null) {
   lastFocusedElement = document.activeElement;
-  let chosenBranch = state.selectedBranch || "cs";
-  let chosenGoal = "first_job";
+  let chosenBranch = initialBranch || state.selectedBranch || "cs";
+  let chosenGoal = initialGoal || "first_job";
 
   dom.deepModal.style.setProperty("--c", "var(--ink)");
 
+  function syncPathUrl() {
+    const params = new URLSearchParams();
+    params.set("branch", chosenBranch);
+    params.set("goal", chosenGoal);
+    history.replaceState(null, "", `${location.pathname}?${params.toString()}`);
+  }
+
   function renderPathBody() {
+    syncPathUrl();
     const roadmap = getRoadmapFor(chosenBranch, chosenGoal, BRANCHES);
 
     dom.deepContent.innerHTML = `
@@ -452,6 +463,7 @@ function openPathFinder() {
 
       <div class="path-footer">
         <button type="button" class="btn-solid" id="highlightPathBtn">Highlight on table</button>
+        <button type="button" class="pill" id="copyPathLinkBtn">Copy share link</button>
         <button type="button" class="pill" id="resetPathBtn">Show all languages</button>
       </div>
     `;
@@ -482,8 +494,20 @@ function openPathFinder() {
       closeDeepModal();
     };
 
+    document.getElementById("copyPathLinkBtn").onclick = async () => {
+      const btn = document.getElementById("copyPathLinkBtn");
+      try {
+        await navigator.clipboard.writeText(location.href);
+        btn.textContent = "Link copied!";
+        setTimeout(() => { btn.textContent = "Copy share link"; }, 1800);
+      } catch {
+        prompt("Copy this roadmap link:", location.href);
+      }
+    };
+
     document.getElementById("resetPathBtn").onclick = () => {
       state.highlightedSymbols = null;
+      history.replaceState(null, "", location.pathname);
       updateToolsBanner();
       renderApp();
       closeDeepModal();
@@ -498,7 +522,7 @@ function openPathFinder() {
   dom.deepBackdrop.onclick = closeDeepModal;
 }
 
-function renderSingleNoteHtml(rev) {
+function renderSingleNoteHtml(rev, upvoteCount, hasUpvoted) {
   const branchName = BRANCHES.find((b) => b.code === rev.branch)?.name || rev.branch;
   const dateStr = new Date(rev.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
   const isOwner = state.userId && rev.user_id === state.userId;
@@ -510,12 +534,15 @@ function renderSingleNoteHtml(rev) {
         <span>${escapeHtml(dateStr)}</span>
       </div>
       <p class="rev-text">${escapeHtml(rev.note)}</p>
-      ${isOwner ? `
-        <div class="rev-actions">
+      <div class="rev-actions">
+        <button type="button" class="rev-upvote" data-upvote-rev="${rev.id}" aria-pressed="${hasUpvoted}">
+          ▲ Helpful ${upvoteCount > 0 ? `(${upvoteCount})` : ""}
+        </button>
+        ${isOwner ? `
           <button type="button" class="rev-act-btn" data-edit-rev="${rev.id}">Edit</button>
           <button type="button" class="rev-act-btn del" data-del-rev="${rev.id}">Delete</button>
-        </div>
-      ` : ""}
+        ` : ""}
+      </div>
     </div>
   `;
 }
@@ -528,6 +555,17 @@ async function loadDrawerReviews(symbol) {
   if (reviews.length === 0) {
     container.innerHTML = `<p style="font-size:13px;color:var(--dim)">No student notes yet. Add how you used ${escapeHtml(symbol)} in labs, projects, or interviews.</p>`;
     return;
+  }
+
+  const upvoteRows = await fetchUpvotesForReviews(reviews.map((r) => r.id));
+  const upvoteCounts = new Map();
+  const userUpvotedSet = new Set();
+
+  for (const u of upvoteRows) {
+    upvoteCounts.set(u.review_id, (upvoteCounts.get(u.review_id) || 0) + 1);
+    if (state.userId && u.user_id === state.userId) {
+      userUpvotedSet.add(u.review_id);
+    }
   }
 
   const grouped = [];
@@ -543,6 +581,12 @@ async function loadDrawerReviews(symbol) {
       byAuthor.get(key).items.push(rev);
     }
   }
+
+  grouped.sort((a, b) => {
+    const aVotes = a.items.reduce((s, r) => s + (upvoteCounts.get(r.id) || 0), 0);
+    const bVotes = b.items.reduce((s, r) => s + (upvoteCounts.get(r.id) || 0), 0);
+    return bVotes - aVotes;
+  });
 
   container.innerHTML = grouped.map((group) => {
     const latest = group.items[0];
@@ -563,10 +607,10 @@ async function loadDrawerReviews(symbol) {
             </button>
           ` : ""}
         </div>
-        ${renderSingleNoteHtml(latest)}
+        ${renderSingleNoteHtml(latest, upvoteCounts.get(latest.id) || 0, userUpvotedSet.has(latest.id))}
         ${extraItems.length > 0 && isExpanded ? `
           <div class="rev-thread-extra">
-            ${extraItems.map((item) => renderSingleNoteHtml(item)).join("")}
+            ${extraItems.map((item) => renderSingleNoteHtml(item, upvoteCounts.get(item.id) || 0, userUpvotedSet.has(item.id))).join("")}
           </div>
         ` : ""}
       </div>
@@ -581,6 +625,20 @@ async function loadDrawerReviews(symbol) {
     }
     state.focusTarget = null;
   }
+
+  container.querySelectorAll("[data-upvote-rev]").forEach((btn) => {
+    btn.onclick = async () => {
+      if (!state.userId) {
+        state.userId = (await ensureSession())?.id || null;
+      }
+      if (!state.userId) return;
+
+      const revId = btn.dataset.upvoteRev;
+      const alreadyUpvoted = userUpvotedSet.has(revId);
+      await toggleReviewUpvote({ reviewId: revId, userId: state.userId, alreadyUpvoted });
+      await loadDrawerReviews(symbol);
+    };
+  });
 
   container.querySelectorAll("[data-toggle-thread]").forEach((btn) => {
     const tKey = btn.dataset.toggleThread;
@@ -971,6 +1029,11 @@ function openCompareView() {
           <td>${escapeHtml(getter(langB))}</td>
         </tr>
       `).join("")}
+      <tr>
+        <th>Syntax example</th>
+        <td><pre class="cmp-code">${escapeHtml(langA.guide.example)}</pre></td>
+        <td><pre class="cmp-code">${escapeHtml(langB.guide.example)}</pre></td>
+      </tr>
     </table>
   `;
 
@@ -979,6 +1042,10 @@ function openCompareView() {
 }
 
 async function init() {
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+
   dom.branchSelect.innerHTML =
     `<option value="">All branches</option>` +
     BRANCHES.map((b) => `<option value="${b.code}">${b.name}</option>`).join("");
@@ -995,7 +1062,7 @@ async function init() {
   dom.viewGroupBtn.onclick = () => { state.viewMode = "group"; renderApp(); };
   dom.viewYearBtn.onclick = () => { state.viewMode = "year"; renderApp(); };
   dom.viewVotesBtn.onclick = () => { state.viewMode = "votes"; renderApp(); };
-  dom.openPathBtn.onclick = openPathFinder;
+  dom.openPathBtn.onclick = () => openPathFinder();
 
   dom.branchSelect.onchange = (e) => {
     state.selectedBranch = e.target.value;
@@ -1029,10 +1096,17 @@ async function init() {
   mountLiveFeedBars();
   renderApp();
 
-  const initialSymbol = decodeURIComponent(location.hash.slice(1));
-  if (initialSymbol) {
-    const foundIndex = LANGUAGES.findIndex((l) => l.symbol === initialSymbol);
-    if (foundIndex >= 0) openSideDrawer(foundIndex);
+  const urlParams = new URLSearchParams(location.search);
+  const sharedBranch = urlParams.get("branch");
+  const sharedGoal = urlParams.get("goal");
+  if (sharedBranch && sharedGoal) {
+    openPathFinder(sharedBranch, sharedGoal);
+  } else {
+    const initialSymbol = decodeURIComponent(location.hash.slice(1));
+    if (initialSymbol) {
+      const foundIndex = LANGUAGES.findIndex((l) => l.symbol === initialSymbol);
+      if (foundIndex >= 0) openSideDrawer(foundIndex);
+    }
   }
 
   const user = await ensureSession();
@@ -1088,4 +1162,3 @@ async function init() {
 }
 
 init();
-
