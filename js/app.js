@@ -24,8 +24,10 @@ const state = {
   userId: null,
   votes: {},
   userVotes: new Set(),
-  liveFeed: [],
-  expandedThreads: new Set()
+  liveNotes: [],
+  liveVotes: [],
+  expandedThreads: new Set(),
+  focusTarget: null
 };
 
 const dom = {
@@ -39,7 +41,8 @@ const dom = {
   openPathBtn: document.getElementById("openPathBtn"),
   countLabel: document.getElementById("cnt"),
   toolsBanner: document.getElementById("tl"),
-  liveTrack: document.getElementById("liveTrack"),
+  liveNotesTrack: null,
+  liveVotesTrack: null,
   mainGrid: document.getElementById("m"),
   compareTray: document.getElementById("tray"),
   sideDrawer: document.getElementById("p"),
@@ -92,31 +95,106 @@ function getTotalVotes(lang) {
   return VOTE_CATEGORIES.reduce((sum, cat) => sum + getVoteCount(lang.symbol, cat.id), 0);
 }
 
-function pushLiveEvent(item) {
-  state.liveFeed = [item, ...state.liveFeed].slice(0, 14);
-  renderLiveBar();
+function mountLiveFeedBars() {
+  const existingOld = document.getElementById("liveBar");
+  if (existingOld) existingOld.remove();
+
+  if (document.getElementById("liveStack") || !dom.toolsBanner) return;
+
+  const stack = document.createElement("div");
+  stack.id = "liveStack";
+  stack.className = "live-stack";
+  stack.innerHTML = `
+    <div class="live-bar" aria-live="polite">
+      <span class="live-badge"><i class="live-dot"></i>NOTES</span>
+      <div id="liveNotesTrack" class="live-track">
+        <span style="color:var(--dim)">Loading live student notes…</span>
+      </div>
+    </div>
+    <div class="live-bar" aria-live="polite">
+      <span class="live-badge votes"><i class="live-dot"></i>VOTES</span>
+      <div id="liveVotesTrack" class="live-track">
+        <span style="color:var(--dim)">Loading live student votes…</span>
+      </div>
+    </div>
+  `;
+  dom.toolsBanner.insertAdjacentElement("afterend", stack);
+  dom.liveNotesTrack = document.getElementById("liveNotesTrack");
+  dom.liveVotesTrack = document.getElementById("liveVotesTrack");
 }
 
-function renderLiveBar() {
-  if (!dom.liveTrack) return;
-  if (state.liveFeed.length === 0) {
-    dom.liveTrack.innerHTML = `<span style="color:var(--dim)">Live stream ready — vote or post a note on any language tile.</span>`;
-    return;
+function jumpToSymbolAndNote(symbol, authorKey = null, reviewId = null) {
+  const idx = LANGUAGES.findIndex((l) => l.symbol === symbol);
+  if (idx < 0) return;
+
+  if (state.highlightedSymbols && !state.highlightedSymbols.includes(symbol)) {
+    state.highlightedSymbols = null;
+  }
+  if (state.activeGroup && LANGUAGES[idx].group !== state.activeGroup) {
+    state.activeGroup = null;
   }
 
-  dom.liveTrack.innerHTML = state.liveFeed.map((item) => `
-    <button type="button" class="live-item" data-live-sym="${escapeHtml(item.symbol)}">
-      <b>${escapeHtml(item.symbol)}</b>
-      <span>${escapeHtml(item.text)}</span>
-    </button>
-  `).join("");
+  if (authorKey) {
+    state.expandedThreads.add(`${symbol}:${authorKey.trim().toLowerCase()}`);
+  }
+  state.focusTarget = { symbol, authorKey: authorKey ? authorKey.trim().toLowerCase() : null, reviewId };
 
-  dom.liveTrack.querySelectorAll("[data-live-sym]").forEach((btn) => {
-    btn.onclick = () => {
-      const idx = LANGUAGES.findIndex((l) => l.symbol === btn.dataset.liveSym);
-      if (idx >= 0) openSideDrawer(idx);
-    };
-  });
+  updateToolsBanner();
+  openSideDrawer(idx);
+
+  const tileBtn = dom.mainGrid.querySelector(`.t-main[data-index="${idx}"]`);
+  if (tileBtn) {
+    tileBtn.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+}
+
+function pushLiveNote(item) {
+  state.liveNotes = [item, ...state.liveNotes].slice(0, 12);
+  renderLiveBars();
+}
+
+function pushLiveVote(item) {
+  state.liveVotes = [item, ...state.liveVotes].slice(0, 12);
+  renderLiveBars();
+}
+
+function renderLiveBars() {
+  if (dom.liveNotesTrack) {
+    if (state.liveNotes.length === 0) {
+      dom.liveNotesTrack.innerHTML = `<span style="color:var(--dim)">No notes yet — open any language tile to share your lab or project note.</span>`;
+    } else {
+      dom.liveNotesTrack.innerHTML = state.liveNotes.map((item, idx) => `
+        <button type="button" class="live-item" data-note-idx="${idx}">
+          <b>${escapeHtml(item.symbol)}</b>
+          <span>${escapeHtml(item.author)}: "${escapeHtml(item.preview)}"</span>
+        </button>
+      `).join("");
+
+      dom.liveNotesTrack.querySelectorAll("[data-note-idx]").forEach((btn) => {
+        btn.onclick = () => {
+          const item = state.liveNotes[Number(btn.dataset.noteIdx)];
+          if (item) jumpToSymbolAndNote(item.symbol, item.author, item.reviewId);
+        };
+      });
+    }
+  }
+
+  if (dom.liveVotesTrack) {
+    if (state.liveVotes.length === 0) {
+      dom.liveVotesTrack.innerHTML = `<span style="color:var(--dim)">No votes yet — vote on any language inside its drawer.</span>`;
+    } else {
+      dom.liveVotesTrack.innerHTML = state.liveVotes.map((item) => `
+        <button type="button" class="live-item" data-vote-sym="${escapeHtml(item.symbol)}">
+          <b>${escapeHtml(item.symbol)}</b>
+          <span>${escapeHtml(item.text)}</span>
+        </button>
+      `).join("");
+
+      dom.liveVotesTrack.querySelectorAll("[data-vote-sym]").forEach((btn) => {
+        btn.onclick = () => jumpToSymbolAndNote(btn.dataset.voteSym);
+      });
+    }
+  }
 }
 
 async function syncVotesFromServer() {
@@ -442,7 +520,6 @@ async function loadDrawerReviews(symbol) {
     return;
   }
 
-  // Group posts by normalized author_name so duplicate posts collapse cleanly under one user card
   const grouped = [];
   const byAuthor = new Map();
 
@@ -462,9 +539,12 @@ async function loadDrawerReviews(symbol) {
     const extraItems = group.items.slice(1);
     const threadKey = `${symbol}:${group.key}`;
     const isExpanded = state.expandedThreads.has(threadKey);
+    const isFocused = state.focusTarget &&
+      state.focusTarget.symbol === symbol &&
+      state.focusTarget.authorKey === group.key;
 
     return `
-      <div class="rev-card" data-thread-key="${escapeHtml(threadKey)}">
+      <div class="rev-card${isFocused ? " pulse-hit" : ""}" data-thread-key="${escapeHtml(threadKey)}">
         <div class="rev-meta" style="margin-bottom:6px">
           <strong>${escapeHtml(group.authorName)}</strong>
           ${extraItems.length > 0 ? `
@@ -483,18 +563,22 @@ async function loadDrawerReviews(symbol) {
     `;
   }).join("");
 
-  // Toggle thread on click OR mobile long-press
+  if (state.focusTarget && state.focusTarget.symbol === symbol) {
+    const hitCard = container.querySelector(".rev-card.pulse-hit");
+    if (hitCard) {
+      hitCard.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => hitCard.classList.remove("pulse-hit"), 1800);
+    }
+    state.focusTarget = null;
+  }
+
   container.querySelectorAll("[data-toggle-thread]").forEach((btn) => {
     const tKey = btn.dataset.toggleThread;
-    const toggleFn = () => {
-      if (state.expandedThreads.has(tKey)) {
-        state.expandedThreads.delete(tKey);
-      } else {
-        state.expandedThreads.add(tKey);
-      }
+    btn.onclick = () => {
+      if (state.expandedThreads.has(tKey)) state.expandedThreads.delete(tKey);
+      else state.expandedThreads.add(tKey);
       loadDrawerReviews(symbol);
     };
-    btn.onclick = toggleFn;
   });
 
   container.querySelectorAll(".rev-card[data-thread-key]").forEach((card) => {
@@ -511,18 +595,17 @@ async function loadDrawerReviews(symbol) {
     card.addEventListener("touchmove", () => clearTimeout(pressTimer));
   });
 
-  // Edit own note
   container.querySelectorAll("[data-edit-rev]").forEach((btn) => {
     btn.onclick = async () => {
       const revId = btn.dataset.editRev;
       const target = reviews.find((r) => String(r.id) === String(revId));
       if (!target || !state.userId) return;
 
-      const updated = prompt("Edit your note (10–280 characters):", target.note);
+      const updated = prompt("Edit your note (10 to 280 characters):", target.note);
       if (updated === null) return;
       const trimmed = updated.trim();
       if (trimmed.length < 10 || trimmed.length > 280) {
-        alert("Note must be between 10 and 280 characters.");
+        alert("Please enter between 10 and 280 characters.");
         return;
       }
 
@@ -535,7 +618,6 @@ async function loadDrawerReviews(symbol) {
     };
   });
 
-  // Delete own note
   container.querySelectorAll("[data-del-rev]").forEach((btn) => {
     btn.onclick = async () => {
       const revId = btn.dataset.delRev;
@@ -614,7 +696,7 @@ function openSideDrawer(index) {
 
     <h3>Student career notes</h3>
     <div class="disclaimer-board" role="note">
-      <strong>Disclaimer:</strong> Post responsibly. Share genuine lab, project, or placement insights only — abusive, spam, or misleading posts are strictly prohibited.
+      <strong>Disclaimer:</strong> Please post responsibly. Share genuine lab, project, or placement insights only — abusive, spam, or misleading posts are strictly prohibited.
     </div>
     <form class="rev-form" id="reviewForm">
       <div class="rev-form-row">
@@ -692,7 +774,7 @@ function openSideDrawer(index) {
     const note = document.getElementById("revNote").value.trim();
 
     if (authorName.length < 2 || note.length < 10) {
-      statusEl.textContent = "Enter your name and at least 10 characters.";
+      statusEl.textContent = "Please enter your name and at least 10 characters.";
       return;
     }
 
@@ -933,16 +1015,10 @@ async function init() {
       dom.searchInput.focus();
     }
   });
-  if (!dom.liveTrack && dom.toolsBanner) {
-    const bar = document.createElement("div");
-    bar.id = "liveBar";
-    bar.className = "live-bar";
-    bar.setAttribute("aria-live", "polite");
-    bar.innerHTML = `<span class="live-badge"><i class="live-dot"></i>LIVE</span><div id="liveTrack" class="live-track"><span style="color:var(--dim)">Loading live student votes & notes…</span></div>`;
-    dom.toolsBanner.insertAdjacentElement("afterend", bar);
-    dom.liveTrack = document.getElementById("liveTrack");
-  }
+
+  mountLiveFeedBars();
   renderApp();
+
   const initialSymbol = decodeURIComponent(location.hash.slice(1));
   if (initialSymbol) {
     const foundIndex = LANGUAGES.findIndex((l) => l.symbol === initialSymbol);
@@ -954,23 +1030,22 @@ async function init() {
 
   const [voteRows, recentRevs] = await Promise.all([
     syncVotesFromServer(),
-    fetchRecentReviews(10)
+    fetchRecentReviews(12)
   ]);
 
-  const seedEvents = [];
-  for (const r of recentRevs.slice(0, 6)) {
-    seedEvents.push({
-      symbol: r.symbol,
-      text: `${r.author_name}: "${r.note.slice(0, 38)}${r.note.length > 38 ? "…" : ""}"`
-    });
-  }
-  for (const v of voteRows.slice(0, 6)) {
-    const catLabel = VOTE_CATEGORIES.find((c) => c.id === v.category)?.label || v.category;
-    seedEvents.push({ symbol: v.symbol, text: `+1 ${catLabel}` });
-  }
-  state.liveFeed = seedEvents.slice(0, 14);
-  renderLiveBar();
+  state.liveNotes = recentRevs.map((r) => ({
+    reviewId: r.id,
+    symbol: r.symbol,
+    author: r.author_name,
+    preview: r.note.length > 42 ? `${r.note.slice(0, 42)}…` : r.note
+  }));
 
+  state.liveVotes = voteRows.slice(0, 12).map((v) => {
+    const catLabel = VOTE_CATEGORIES.find((c) => c.id === v.category)?.label || v.category;
+    return { symbol: v.symbol, text: `+1 ${catLabel}` };
+  });
+
+  renderLiveBars();
   renderApp();
   if (state.selectedIndex !== null) openSideDrawer(state.selectedIndex);
 
@@ -982,7 +1057,7 @@ async function init() {
 
       if (payload.eventType === "INSERT" && payload.new) {
         const catLabel = VOTE_CATEGORIES.find((c) => c.id === payload.new.category)?.label || payload.new.category;
-        pushLiveEvent({ symbol: payload.new.symbol, text: `+1 ${catLabel}` });
+        pushLiveVote({ symbol: payload.new.symbol, text: `+1 ${catLabel}` });
       }
     },
     onReviewChange: async (payload) => {
@@ -991,9 +1066,11 @@ async function init() {
         await loadDrawerReviews(row.symbol);
       }
       if (payload.eventType === "INSERT" && payload.new) {
-        pushLiveEvent({
+        pushLiveNote({
+          reviewId: payload.new.id,
           symbol: payload.new.symbol,
-          text: `${payload.new.author_name}: "${payload.new.note.slice(0, 38)}${payload.new.note.length > 38 ? "…" : ""}"`
+          author: payload.new.author_name,
+          preview: payload.new.note.length > 42 ? `${payload.new.note.slice(0, 42)}…` : payload.new.note
         });
       }
     }
@@ -1001,4 +1078,3 @@ async function init() {
 }
 
 init();
-

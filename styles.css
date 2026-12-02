@@ -245,3 +245,19 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-to
 }
 .rev-act-btn:hover { border-color: var(--ink); color: var(--ink); }
 .rev-act-btn.del:hover { border-color: #dc2626; color: #dc2626; }
+
+.live-stack {
+  display: flex; flex-direction: column; gap: 6px;
+  max-width: 1180px; margin: 10px auto 4px;
+}
+.live-stack .live-bar {
+  margin: 0; padding: 6px 11px;
+}
+.live-badge.votes {
+  background: #2563eb;
+}
+.rev-card.pulse-hit {
+  border-color: var(--c, var(--ink));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--c, var(--ink)) 30%, transparent);
+  transition: box-shadow .3s ease, border-color .3s ease;
+}
