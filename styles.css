@@ -570,3 +570,22 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-to
   border-color: var(--c, var(--ink));
 }
 
+
+.site-footer {
+  max-width: 1320px;
+  margin: 36px auto 0;
+  padding: 18px 20px 32px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--dim);
+}
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

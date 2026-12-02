@@ -1,0 +1,166 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; base-uri 'self'; form-action 'self'">
+  <title>About — Computer Science Periodic Table</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    .about-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+      display: grid;
+      gap: 20px;
+    }
+    .about-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .about-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-top: 3px solid var(--c, var(--line));
+      border-radius: 12px;
+      padding: 18px 20px;
+    }
+    .about-card h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      color: var(--ink);
+    }
+    .about-card p {
+      margin: 0;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--dim);
+    }
+    .about-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--dim);
+      margin-bottom: 6px;
+    }
+    .site-footer {
+      max-width: 1120px;
+      margin: 24px auto 0;
+      padding: 18px 20px 32px;
+      border-top: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--dim);
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>
+    About this periodic table
+    <a href="index.html" class="pill" style="font-size:13px;font-weight:600;vertical-align:middle;margin-left:8px;text-decoration:none">← Languages</a>
+    <a href="softwares.html" class="pill" style="font-size:13px;font-weight:600;vertical-align:middle;margin-left:4px;text-decoration:none">&amp; Softwares ↗</a>
+  </h1>
+  <p>Why we organized 63 programming languages and 12 industry software sectors like chemistry's periodic table — and how students, engineers, and builders can use it.</p>
+</header>
+
+<main class="about-wrap">
+  <section class="about-card" style="--c:var(--ink)">
+    <div class="about-kicker">The Core Idea</div>
+    <h3>Why a periodic table instead of a random list?</h3>
+    <p>
+      In chemistry, elements in the same column share electron behavior. In software, languages in the same group share <strong>how they run, manage memory, and connect to hardware or runtimes</strong>. Instead of memorizing 60+ disconnected names, you can immediately see why Rust sits next to C, why Go sits with Java, and which tool fits your engineering branch or career goal.
+    </p>
+  </section>
+
+  <div>
+    <div class="about-kicker" style="margin-bottom:10px">How to Use It</div>
+    <div class="about-grid">
+      <div class="about-card" style="--c:var(--sys)">
+        <h3>1. Click any tile for quick facts</h3>
+        <p>Opens the side drawer showing memory management, FFI/interop bridges, real-world production uses, live student votes, and career notes from engineering students.</p>
+      </div>
+      <div class="about-card" style="--c:var(--mng)">
+        <h3>2. Tap “?” for deep guides &amp; code</h3>
+        <p>Every language tile has a small <strong>?</strong> corner button that opens a full beginner-to-practical guide with working syntax examples and when-not-to-use advice.</p>
+      </div>
+      <div class="about-card" style="--c:var(--scr)">
+        <h3>3. Use “Find my path”</h3>
+        <p>Pick your engineering branch (CSE, ECE, EEE, Mechanical, Civil, Data) and target goal (First Job, Embedded, AI/ML, Web) to highlight an ordered learning sequence directly on the table.</p>
+      </div>
+      <div class="about-card" style="--c:var(--data)">
+        <h3>4. Compare &amp; Star your stack</h3>
+        <p>Add any two languages to <strong>Compare</strong> for a side-by-side memory and syntax diff, or click <strong>☆ Save to My Stack</strong> to pin your personal toolkit in the top-right drawer.</p>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="about-kicker" style="margin-bottom:10px">The 6 Language Families</div>
+    <div class="about-grid">
+      <div class="about-card" style="--c:var(--sys)">
+        <h3 style="color:var(--sys)">SYS · Systems &amp; Bare-Metal</h3>
+        <p>Direct machine-code compilation with manual or ownership-based memory control (C, C++, Rust, Zig, Assembly). Built for OS kernels, firmware, and game engines.</p>
+      </div>
+      <div class="about-card" style="--c:var(--mng)">
+        <h3 style="color:var(--mng)">MNG · Managed &amp; Virtual Machines</h3>
+        <p>Runs on a VM or runtime with automatic garbage collection (Java, C#, Go, Kotlin, Elixir). Powers enterprise backends and cloud services.</p>
+      </div>
+      <div class="about-card" style="--c:var(--scr)">
+        <h3 style="color:var(--scr)">SCR · Scripting &amp; Dynamic</h3>
+        <p>Fast iteration and high-level glue code (Python, JavaScript, TypeScript, Lua, Bash). Dominates web apps, AI workflows, and automation.</p>
+      </div>
+      <div class="about-card" style="--c:var(--data)">
+        <h3 style="color:var(--data)">DATA · Data, Query &amp; Scientific</h3>
+        <p>Built for relational queries, statistics, and numerical computing (SQL, R, Julia, MATLAB, GraphQL).</p>
+      </div>
+      <div class="about-card" style="--c:var(--esot)">
+        <h3 style="color:var(--esot)">ESOT · Functional, Logic &amp; Esoteric</h3>
+        <p>Pure functions, formal proofs, and unconventional computation models (Haskell, Lisp, Prolog, Lean) that sharpen how you think about programs.</p>
+      </div>
+      <div class="about-card" style="--c:var(--eng)">
+        <h3 style="color:var(--eng)">ENG · Hardware &amp; Domain-Specific</h3>
+        <p>Languages that describe silicon circuits, shaders, or smart contracts (Verilog, VHDL, SystemVerilog, GLSL, Solidity).</p>
+      </div>
+    </div>
+  </div>
+
+  <section class="about-card" style="--c:var(--eng)">
+    <div class="about-kicker">Part 2 · Launching Dec 10, 2026</div>
+    <h3>Domain Softwares Table</h3>
+    <p>
+      Alongside programming languages, we mapped real-world software tools across 12 Indian and global sectors — Coding/IDEs, Cloud/PaaS &amp; Data Centers, SAP/ERP, Freelancing, Core Engineering, Indian Govt e-Governance, Finance/GST, Law, Police/Defence, Medicine, Education, and Business — complete with licence tags and free open-source alternatives.
+    </p>
+  </section>
+
+  <section class="about-card" style="--c:var(--line)">
+    <div class="about-kicker">Community &amp; Privacy</div>
+    <h3>No login wall, real student notes</h3>
+    <p>
+      Votes and career notes use anonymous session IDs with built-in spam and rate protection — no email sign-up or personal tracking required. Please keep notes constructive, accurate, and helpful for fellow students.
+    </p>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <span>Computer Science Periodic Table — Built for students, engineers &amp; builders.</span>
+  <div class="footer-links">
+    <a href="index.html" class="pill" style="text-decoration:none">Languages</a>
+    <a href="softwares.html" class="pill" style="text-decoration:none">Domain Softwares</a>
+    <a href="about.html" class="pill" style="text-decoration:none">About</a>
+  </div>
+</footer>
+</body>
+</html>
