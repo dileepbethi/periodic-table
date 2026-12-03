@@ -1260,12 +1260,22 @@ async function init() {
   window.addEventListener("scroll", () => {
     topBtn.classList.toggle("show", window.scrollY > 320);
   }, { passive: true });
-
-  const swNav = document.getElementById("swNavLink");
-  if (swNav && Date.now() >= Date.parse("2026-12-10T00:00:00+05:30")) {
-    swNav.textContent = "& Softwares ↗";
-  }
   mountLiveFeedBars();
+  const shared = getSharedStackFromUrl();
+  if (shared.length) {
+    shared.forEach(sym => state.saved.add(sym));
+    saveState();
+    const banner = document.createElement("div");
+    banner.id = "sharedStackBanner";
+    banner.className = "feed-bar";
+    banner.style.marginBottom = "10px";
+    banner.innerHTML = `<span class="pill" style="border-color:rgba(245,158,11,.35);color:#fbbf24">★ Shared Stack</span><span style="font-size:12.5px;color:var(--dim)">Loaded ${shared.length} starred languages from link (${shared.join(", ")}).</span><button type="button" class="pill" style="margin-left:auto;font-size:11.5px" id="dismissSharedBtn">Dismiss</button>`;
+    dom.grid.parentNode.insertBefore(banner, dom.grid);
+    document.getElementById("dismissSharedBtn").onclick = () => {
+      banner.remove();
+      history.replaceState(null, "", location.pathname);
+    };
+  }
   renderApp();
 
   const urlParams = new URLSearchParams(location.search);
@@ -1337,6 +1347,7 @@ async function init() {
 }
 
 init();
+
 
 
 

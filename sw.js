@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = "cspt-offline-v8";
+﻿const CACHE_NAME = "cspt-offline-v9";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -40,6 +40,7 @@ self.addEventListener("fetch", (event) => {
       .catch(() => caches.match(event.request))
   );
 });
+
 
 
 
