@@ -1,4 +1,4 @@
-﻿const STORAGE_KEY = "cspt_saved_v1";
+﻿const STORAGE_KEY = "cspt_saved";
 
 function readSaved() {
   try {
@@ -15,35 +15,27 @@ function writeSaved(list) {
   } catch {}
 }
 
-function getValidSymbols() {
-  const set = new Set();
-  document.querySelectorAll(".tile[data-sym], [data-symbol], [data-id]").forEach(el => {
-    const s = el.dataset.sym || el.dataset.symbol || el.dataset.id;
-    if (s) set.add(s);
-  });
-  return set;
-}
-
 function applySharedStackFromUrl() {
   const param = new URLSearchParams(location.search).get("stack");
   if (!param) return;
 
-  const valid = getValidSymbols();
   const incoming = param
     .split(",")
     .map(s => s.trim())
-    .filter(s => s && (!valid.size || valid.has(s)))
+    .filter(Boolean)
     .slice(0, 15);
 
   if (!incoming.length) return;
 
-  const merged = [...new Set([...readSaved(), ...incoming])];
-  writeSaved(merged);
-
-  if (!sessionStorage.getItem("cspt_stack_reloaded")) {
-    sessionStorage.setItem("cspt_stack_reloaded", "1");
-    location.reload();
-    return;
+  const current = readSaved();
+  const merged = [...new Set([...current, ...incoming])];
+  if (merged.length !== current.length) {
+    writeSaved(merged);
+    if (!sessionStorage.getItem("cspt_stack_reloaded")) {
+      sessionStorage.setItem("cspt_stack_reloaded", "1");
+      location.reload();
+      return;
+    }
   }
   sessionStorage.removeItem("cspt_stack_reloaded");
 
@@ -87,9 +79,9 @@ async function copyTextSafe(text) {
   }
 }
 
-// Intercept clicks on any "Copy link" button inside #savedPopover
+// Intercept clicks on any "Copy link" button inside .stack-popover
 document.addEventListener("click", async (e) => {
-  const btn = e.target.closest("#savedPopover button, #copyStackLinkBtn");
+  const btn = e.target.closest(".stack-popover button, #copyStackLinkBtn");
   if (!btn) return;
   const label = (btn.textContent || "").trim();
   if (!/copy\s*link/i.test(label) && btn.id !== "copyStackLinkBtn") return;
@@ -119,6 +111,8 @@ document.addEventListener("click", async (e) => {
   }
 }, true);
 
-window.addEventListener("DOMContentLoaded", () => {
-  setTimeout(applySharedStackFromUrl, 150);
-});
+if (document.readyState === "loading") {
+  window.addEventListener("DOMContentLoaded", applySharedStackFromUrl);
+} else {
+  applySharedStackFromUrl();
+}
