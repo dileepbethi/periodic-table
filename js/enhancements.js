@@ -58,7 +58,30 @@ function getAnonId() {
   return id;
 }
 
-// 1. Shareable My Stack (?stack=Rs,Cs,Ph + Copy link button inside My Stack popover)
+// 0. Click outside side-drawer (#p or #sp) or press Escape to close cleanly without scrolling up
+function initClickOutsideDrawer() {
+  document.addEventListener("click", (e) => {
+    const drawer = document.getElementById("p") || document.getElementById("sp");
+    if (!drawer) return;
+    const isOpen = drawer.classList.contains("open") || getComputedStyle(drawer).transform !== "none" && drawer.offsetWidth > 0 && drawer.getBoundingClientRect().left < window.innerWidth - 20;
+    if (!isOpen) return;
+    if (drawer.contains(e.target)) return;
+    if (e.target.closest(".tile, button, a, input, select, #deepModal, #swCompareModal, #suggestToolModal")) return;
+
+    const closeBtn = [...drawer.querySelectorAll("button")].find(b => /Close/i.test(b.textContent));
+    if (closeBtn) closeBtn.click();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    const drawer = document.getElementById("p") || document.getElementById("sp");
+    if (!drawer) return;
+    const closeBtn = [...drawer.querySelectorAll("button")].find(b => /Close/i.test(b.textContent));
+    if (closeBtn) closeBtn.click();
+  });
+}
+
+// 1. Clean 2-button footer inside My Stack popover + ?stack= loader
 function initShareableStack() {
   const param = new URLSearchParams(location.search).get("stack");
   if (param) {
@@ -66,8 +89,7 @@ function initShareableStack() {
     if (incoming.length) {
       let existing = [];
       try { existing = JSON.parse(localStorage.getItem("cspt_saved_v1") || "[]"); } catch {}
-      const merged = [...new Set([...existing, ...incoming])];
-      localStorage.setItem("cspt_saved_v1", JSON.stringify(merged));
+      localStorage.setItem("cspt_saved_v1", JSON.stringify([...new Set([...existing, ...incoming])]));
       if (!sessionStorage.getItem("cspt_stack_loaded")) {
         sessionStorage.setItem("cspt_stack_loaded", "1");
         location.reload();
@@ -89,19 +111,28 @@ function initShareableStack() {
     }
   }
 
-  // Watch DOM for the My Stack popover ("Highlight saved on table" button)
-  const obs = new MutationObserver(() => {
-    const buttons = [...document.querySelectorAll("button")];
-    const highlightBtn = buttons.find(b => /Highlight saved on table/i.test(b.textContent));
+  new MutationObserver(() => {
+    const highlightBtn = [...document.querySelectorAll("button")].find(b => /Highlight saved on table/i.test(b.textContent));
     if (!highlightBtn || highlightBtn.parentNode.querySelector("#copyMyStackUrlBtn")) return;
+
+    const parent = highlightBtn.parentNode;
+    parent.style.display = "grid";
+    parent.style.gridTemplateColumns = "1fr 1fr";
+    parent.style.gap = "8px";
+    highlightBtn.style.width = "100%";
+    highlightBtn.style.margin = "0";
+    highlightBtn.style.fontSize = "12px";
+    highlightBtn.style.padding = "9px 10px";
 
     const copyBtn = document.createElement("button");
     copyBtn.id = "copyMyStackUrlBtn";
     copyBtn.type = "button";
     copyBtn.className = "pill";
-    copyBtn.style.cssText = "width:100%;margin-top:8px;justify-content:center;font-size:12.5px;padding:8px 12px";
-    copyBtn.textContent = "Copy shareable stack link ↗";
-    copyBtn.onclick = async (e) => {
+    copyBtn.style.cssText = "width:100%;margin:0;display:inline-flex;align-items:center;justify-content:center;font-size:12px;padding:9px 10px;cursor:pointer;position:relative;z-index:5";
+    copyBtn.textContent = "Copy link ↗";
+    copyBtn.addEventListener("pointerdown", (e) => e.stopPropagation());
+    copyBtn.addEventListener("click", async (e) => {
+      e.preventDefault();
       e.stopPropagation();
       let saved = [];
       try { saved = JSON.parse(localStorage.getItem("cspt_saved_v1") || "[]"); } catch {}
@@ -109,26 +140,24 @@ function initShareableStack() {
       const url = `${location.origin}${location.pathname}?stack=${encodeURIComponent(saved.join(","))}`;
       try {
         await navigator.clipboard.writeText(url);
-        copyBtn.textContent = "✓ Stack link copied!";
-        setTimeout(() => { copyBtn.textContent = "Copy shareable stack link ↗"; }, 1800);
+        copyBtn.textContent = "✓ Copied!";
+        setTimeout(() => { copyBtn.textContent = "Copy link ↗"; }, 1600);
       } catch {
         prompt("Copy your stack link:", url);
       }
-    };
-    highlightBtn.parentNode.appendChild(copyBtn);
-  });
-  obs.observe(document.body, { childList: true, subtree: true });
+    });
+    parent.appendChild(copyBtn);
+  }).observe(document.body, { childList: true, subtree: true });
 }
 
-// 2. Top 3 Interview Questions & Crisp Answers inside #deepModal / #deepContent
+// 2. Top 3 Interview Questions inside "?" Deep Modal (#deepContent)
 function initInterviewQA() {
   const deepContent = document.getElementById("deepContent");
-  const deepModal = document.getElementById("deepModal");
-  if (!deepContent || !deepModal) return;
+  if (!deepContent) return;
 
   const inject = () => {
     if (deepContent.querySelector("#interviewQaBlock")) return;
-    const textSample = (deepContent.querySelector("h1, h2, h3")?.textContent || deepContent.textContent.slice(0, 120)).trim();
+    const textSample = (deepContent.querySelector("h1, h2, h3")?.textContent || deepContent.textContent.slice(0, 140)).trim();
     if (!textSample) return;
 
     const matchedKey = Object.keys(INTERVIEW_QA).find(k =>
@@ -147,7 +176,8 @@ function initInterviewQA() {
     const qaList = INTERVIEW_QA[matchedKey];
     const details = document.createElement("details");
     details.id = "interviewQaBlock";
-    details.style.cssText = "margin-top:18px;padding:12px 14px;background:var(--bg);border:1px solid var(--line);border-radius:10px";
+    details.open = true;
+    details.style.cssText = "margin-top:18px;padding:14px 16px;background:var(--bg);border:1px solid var(--line);border-radius:10px";
     details.innerHTML = `
       <summary style="cursor:pointer;font-size:13.5px;font-weight:700;color:var(--ink)">
         Top 3 Interview Questions &amp; Crisp Answers
@@ -167,27 +197,29 @@ function initInterviewQA() {
   new MutationObserver(inject).observe(deepContent, { childList: true, subtree: true });
 }
 
-// 3. Note Report button inside #p (Language side drawer)
+// 3. Report button right beside "Helpful" on every student note inside #p
 function initNoteReports() {
   const drawer = document.getElementById("p");
   if (!drawer) return;
 
   const inject = () => {
-    drawer.querySelectorAll("div, li, p").forEach(el => {
-      if (el.children.length > 3 || el.querySelector(".report-note-link")) return;
-      const txt = el.textContent.trim();
-      // Match student note cards (contain quoted note text or upvote button inside drawer)
-      if (txt.length < 18 || txt.length > 320 || !/["“].+["”]/.test(txt)) return;
+    const helpfulBtns = [...drawer.querySelectorAll("button")].filter(b => /Helpful/i.test(b.textContent));
+    helpfulBtns.forEach(hBtn => {
+      const actionRow = hBtn.parentNode;
+      if (!actionRow || actionRow.querySelector(".report-note-pill")) return;
 
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "report-note-link";
-      btn.textContent = "Report";
-      btn.style.cssText = "margin-left:8px;background:none;border:none;color:var(--dim);font-size:11px;cursor:pointer;text-decoration:underline;opacity:.75";
-      btn.onclick = async (e) => {
+      const noteCard = actionRow.parentNode;
+      const noteText = (noteCard?.innerText || "").replace(/\s+/g, " ").trim();
+
+      const repBtn = document.createElement("button");
+      repBtn.type = "button";
+      repBtn.className = "pill report-note-pill";
+      repBtn.textContent = "Report";
+      repBtn.style.cssText = "font-size:11.5px;padding:3px 9px;color:var(--dim);cursor:pointer";
+      repBtn.onclick = async (e) => {
         e.stopPropagation();
-        btn.disabled = true;
-        btn.textContent = "Reported";
+        repBtn.disabled = true;
+        repBtn.textContent = "Reported";
         await fetch(`${SUPABASE_URL}/rest/v1/note_reports`, {
           method: "POST",
           headers: {
@@ -197,19 +229,19 @@ function initNoteReports() {
             "Prefer": "return=minimal"
           },
           body: JSON.stringify({
-            note_preview: txt.slice(0, 220),
+            note_preview: noteText.slice(0, 220) || "Student note",
             reporter_id: getAnonId()
           })
         }).catch(() => {});
       };
-      el.appendChild(btn);
+      actionRow.appendChild(repBtn);
     });
   };
 
   new MutationObserver(inject).observe(drawer, { childList: true, subtree: true });
 }
 
-// 4. Domain Softwares Compare A vs B inside #sp + ?q= auto-filter on #sq
+// 4. Clean "+ Compare" pill aligned with "Official Site ↗ | Learn / Docs ↗" inside #sp
 function initSoftwareCompare() {
   const sp = document.getElementById("sp");
   if (!sp) return;
@@ -282,19 +314,20 @@ function initSoftwareCompare() {
   }
 
   new MutationObserver(() => {
-    const closeBtn = [...sp.querySelectorAll("button")].find(b => /Close/i.test(b.textContent));
-    if (!closeBtn || sp.querySelector("#swDrawerCompareBtn")) return;
+    const docsLink = [...sp.querySelectorAll("a")].find(a => /Learn \/ Docs/i.test(a.textContent));
+    if (!docsLink || docsLink.parentNode.querySelector("#swDrawerCompareBtn")) return;
 
     const btn = document.createElement("button");
     btn.id = "swDrawerCompareBtn";
     btn.type = "button";
     btn.className = "pill";
-    btn.style.cssText = "font-size:12px;margin-right:6px";
+    btn.style.cssText = "font-size:12.5px;cursor:pointer";
     btn.textContent = "+ Compare";
-    btn.onclick = () => {
-      const headings = [...sp.querySelectorAll("h1, h2, h3, strong")].map(el => el.textContent.trim()).filter(Boolean);
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      const headings = [...sp.querySelectorAll("h1, h2, h3")].map(el => el.textContent.trim()).filter(Boolean);
       const name = headings[1] || headings[0] || "Software";
-      const lines = sp.innerText.split("\n").map(s => s.trim()).filter(Boolean).filter(s => s !== "Close" && s !== "+ Compare" && s !== "✓ Added");
+      const lines = sp.innerText.split("\n").map(s => s.trim()).filter(Boolean).filter(s => !/^(Close|Official Site|Learn \/ Docs|\+ Compare|✓ Added)/.test(s));
       const meta = lines.slice(2, 4).join(" · ");
       const details = lines.slice(4, 14).join("\n");
 
@@ -309,11 +342,12 @@ function initSoftwareCompare() {
       }
       renderBar();
     };
-    closeBtn.parentNode.insertBefore(btn, closeBtn);
+    docsLink.parentNode.appendChild(btn);
   }).observe(sp, { childList: true, subtree: true });
 }
 
 window.addEventListener("DOMContentLoaded", () => {
+  initClickOutsideDrawer();
   initShareableStack();
   initInterviewQA();
   initNoteReports();
