@@ -1,4 +1,6 @@
-﻿const STORAGE_KEY = "cspt_saved";
+﻿import { LANGUAGES } from "../data/languages.js";
+
+const STORAGE_KEY = "cspt_saved";
 
 function readSaved() {
   try {
@@ -13,49 +15,6 @@ function writeSaved(list) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify([...new Set(list)]));
   } catch {}
-}
-
-function applySharedStackFromUrl() {
-  const param = new URLSearchParams(location.search).get("stack");
-  if (!param) return;
-
-  const incoming = param
-    .split(",")
-    .map(s => s.trim())
-    .filter(Boolean)
-    .slice(0, 15);
-
-  if (!incoming.length) return;
-
-  const current = readSaved();
-  const merged = [...new Set([...current, ...incoming])];
-  if (merged.length !== current.length) {
-    writeSaved(merged);
-    if (!sessionStorage.getItem("cspt_stack_reloaded")) {
-      sessionStorage.setItem("cspt_stack_reloaded", "1");
-      location.reload();
-      return;
-    }
-  }
-  sessionStorage.removeItem("cspt_stack_reloaded");
-
-  const grid = document.getElementById("grid") || document.querySelector("main");
-  if (!grid || document.getElementById("sharedStackBanner")) return;
-
-  const banner = document.createElement("div");
-  banner.id = "sharedStackBanner";
-  banner.style.cssText = "max-width:1320px;margin:0 auto 12px;padding:10px 14px;background:var(--card);border:1px solid rgba(245,158,11,.35);border-radius:10px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px";
-  banner.innerHTML = `
-    <span class="pill" style="border-color:rgba(245,158,11,.4);color:#fbbf24;font-weight:600">★ Shared Stack</span>
-    <span style="color:var(--dim)">Loaded ${incoming.length} starred language${incoming.length > 1 ? "s" : ""}: <strong style="color:var(--ink)">${incoming.join(", ")}</strong></span>
-    <button type="button" id="dismissSharedStack" class="pill" style="margin-left:auto;font-size:12px">Dismiss</button>
-  `;
-  grid.parentNode.insertBefore(banner, grid);
-
-  document.getElementById("dismissSharedStack").onclick = () => {
-    banner.remove();
-    history.replaceState(null, "", location.pathname);
-  };
 }
 
 async function copyTextSafe(text) {
@@ -79,7 +38,109 @@ async function copyTextSafe(text) {
   }
 }
 
-// Intercept clicks on any "Copy link" button inside .stack-popover
+function filterTableToSharedStack(symbolSet) {
+  const tiles = document.querySelectorAll(".tile");
+  if (!tiles.length) return false;
+
+  tiles.forEach(tile => {
+    const sym = tile.dataset.sym || tile.dataset.symbol || tile.querySelector(".sym, .symbol, strong")?.textContent?.trim();
+    const match = symbolSet.has(sym);
+    tile.style.display = match ? "" : "none";
+    if (match) {
+      tile.style.boxShadow = "0 0 0 1.5px rgba(245,158,11,.75), 0 8px 24px rgba(245,158,11,.12)";
+    }
+  });
+
+  // Hide empty category sections while viewing shared stack
+  document.querySelectorAll(".group-row, .group-sec, section").forEach(sec => {
+    const secTiles = sec.querySelectorAll(".tile");
+    if (!secTiles.length) return;
+    const anyVisible = [...secTiles].some(t => t.style.display !== "none");
+    sec.style.display = anyVisible ? "" : "none";
+  });
+
+  const countEl = document.getElementById("count");
+  if (countEl) countEl.textContent = `${symbolSet.size} of ${LANGUAGES.length} shown (shared stack)`;
+  return true;
+}
+
+function clearSharedStackFilter() {
+  document.querySelectorAll(".tile").forEach(tile => {
+    tile.style.display = "";
+    tile.style.boxShadow = "";
+  });
+  document.querySelectorAll(".group-row, .group-sec, section").forEach(sec => {
+    if (sec.querySelectorAll(".tile").length) sec.style.display = "";
+  });
+  const countEl = document.getElementById("count");
+  if (countEl) countEl.textContent = `${LANGUAGES.length} of ${LANGUAGES.length} shown`;
+}
+
+function initSharedStackView() {
+  const param = new URLSearchParams(location.search).get("stack");
+  if (!param) return;
+
+  const langMap = new Map(LANGUAGES.map(l => [l.symbol.toLowerCase(), l]));
+  const matchedLangs = [];
+  const seen = new Set();
+
+  for (const raw of param.split(",")) {
+    const key = raw.trim().toLowerCase();
+    const lang = langMap.get(key);
+    if (lang && !seen.has(lang.symbol)) {
+      seen.add(lang.symbol);
+      matchedLangs.push(lang);
+    }
+    if (matchedLangs.length >= 15) break;
+  }
+
+  if (!matchedLangs.length) return;
+  const symbolSet = new Set(matchedLangs.map(l => l.symbol));
+
+  const applyFilter = () => filterTableToSharedStack(symbolSet);
+  setTimeout(applyFilter, 80);
+  setTimeout(applyFilter, 300);
+
+  const grid = document.getElementById("grid") || document.querySelector("main");
+  if (!grid || document.getElementById("sharedStackBanner")) return;
+
+  const alreadySavedAll = matchedLangs.every(l => readSaved().includes(l.symbol));
+  const namesList = matchedLangs.map(l => `${l.name} (${l.symbol})`).join(" · ");
+
+  const banner = document.createElement("div");
+  banner.id = "sharedStackBanner";
+  banner.style.cssText = "max-width:1320px;margin:0 auto 14px;padding:10px 14px;background:var(--card);border:1px solid rgba(245,158,11,.42);border-radius:12px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px";
+  banner.innerHTML = `
+    <span class="pill" style="border-color:rgba(245,158,11,.45);color:#fbbf24;font-weight:600">★ Shared Stack (${matchedLangs.length})</span>
+    <span style="color:var(--ink);font-weight:500">${namesList}</span>
+    <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" id="saveSharedStackBtn" class="pill" style="font-size:12px;border-color:rgba(245,158,11,.5);color:#fbbf24">
+        ${alreadySavedAll ? "✓ Saved in My Stack" : "+ Save to My Stack"}
+      </button>
+      <button type="button" id="showAllFromSharedBtn" class="pill" style="font-size:12px">Show all 63</button>
+    </div>
+  `;
+  grid.parentNode.insertBefore(banner, grid);
+
+  document.getElementById("saveSharedStackBtn").onclick = (e) => {
+    const btn = e.currentTarget;
+    const merged = [...new Set([...readSaved(), ...symbolSet])];
+    writeSaved(merged);
+    btn.textContent = "✓ Saved in My Stack";
+    btn.style.borderColor = "#34d399";
+    btn.style.color = "#34d399";
+    const chip = document.getElementById("savedChip");
+    if (chip) chip.textContent = `★ My Stack (${merged.length})`;
+  };
+
+  document.getElementById("showAllFromSharedBtn").onclick = () => {
+    clearSharedStackFilter();
+    banner.remove();
+    history.replaceState(null, "", location.pathname);
+  };
+}
+
+// Intercept clicks on any "Copy link" button inside .stack-popover with clean comma URL
 document.addEventListener("click", async (e) => {
   const btn = e.target.closest(".stack-popover button, #copyStackLinkBtn");
   if (!btn) return;
@@ -90,8 +151,9 @@ document.addEventListener("click", async (e) => {
   e.stopImmediatePropagation();
 
   const current = readSaved();
+  const cleanList = current.map(s => encodeURIComponent(s)).join(",");
   const url = current.length
-    ? `${location.origin}${location.pathname}?stack=${encodeURIComponent(current.join(","))}`
+    ? `${location.origin}${location.pathname}?stack=${cleanList}`
     : `${location.origin}${location.pathname}`;
 
   const ok = await copyTextSafe(url);
@@ -112,7 +174,7 @@ document.addEventListener("click", async (e) => {
 }, true);
 
 if (document.readyState === "loading") {
-  window.addEventListener("DOMContentLoaded", applySharedStackFromUrl);
+  window.addEventListener("DOMContentLoaded", initSharedStackView);
 } else {
-  applySharedStackFromUrl();
+  initSharedStackView();
 }
