@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   --bg: #eef0ec;
   --card: #fbfbf8;
   --ink: #14201b;
@@ -7,6 +7,9 @@
   --sys: #2f6fdb;
   --mng: #1f9d6b;
   --scr: #d99a0b;
+  --vfx: #a855f7;
+  --gov: #f43f5e;
+  --law: #6366f1;
   --dat: #e0662a;
   --esq: #8a5bd6;
   --eng: #0f9fb0;
