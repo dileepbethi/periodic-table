@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = "cspt-offline-v18";
+﻿const CACHE_NAME = "cspt-offline-v19";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
@@ -7,7 +7,7 @@ const STATIC_ASSETS = [
   "/data/languages.js",
   "/data/roadmaps.js",
   "/data/supabase.js",
-  "/js/app.js", "/js/share-stack.js", "/js/cross-links.js", "/js/sw-compare.js", "/js/interview-qa.js", "/js/community-tools.js", "/softwares.html", "/about.html", "/data/softwares.js", "/js/softwares.js"
+  "/js/app.js", "/js/enhancements.js", "/js/share-stack.js", "/js/cross-links.js", "/js/sw-compare.js", "/js/interview-qa.js", "/js/community-tools.js", "/softwares.html", "/about.html", "/data/softwares.js", "/js/softwares.js"
 ];
 
 self.addEventListener("install", (event) => {
@@ -40,6 +40,7 @@ self.addEventListener("fetch", (event) => {
       .catch(() => caches.match(event.request))
   );
 });
+
 
 
 
