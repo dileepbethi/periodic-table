@@ -2,7 +2,8 @@ export const SW_SECTORS = [
   { id: "dev", short: "DEV", name: "Coding, IDEs & Version Control", colorVar: "--sys", description: "Code editors, AI IDEs, compilers, and Git collaboration tools for software developers." },
   { id: "cld", short: "CLD", name: "Cloud, PaaS, Containers & Data Centers", colorVar: "--eng", description: "PaaS deployment platforms, container runtimes, server hypervisors, and edge infrastructure." },
   { id: "erp", short: "ERP", name: "SAP, Enterprise ERP & SaaS", colorVar: "--mng", description: "SAP enterprise suites, SAP BTP PaaS, CRM platforms, and IT service management." },
-  { id: "frl", short: "CRT", name: "Design, Video, 3D/CGI, Game Dev & Creators", colorVar: "--scr", description: "Graphic design, UI/UX, video editing, 3D/CGI modeling, game engines, and solo creator tools." },
+  { id: "des", short: "DES", name: "Graphic Design, UI/UX & Video Editing", colorVar: "--scr", description: "Vector & raster design, UI/UX prototyping, color grading, and non-linear video editing." },
+  { id: "3dg", short: "3DG", name: "3D Modeling, VFX & Game Engines", colorVar: "--esot", description: "3D sculpting, procedural VFX, PBR texturing, and real-time game development engines." },
   { id: "eng", short: "ENG", name: "Engineering & Core Tech", colorVar: "--sys", description: "CAD, circuit simulation, PCB design, and industrial engineering simulation software." },
   { id: "gov", short: "GOV", name: "Indian Govt & e-Governance", colorVar: "--data", description: "Digital governance, public finance, procurement, and ISRO satellite GIS portals." },
   { id: "fin", short: "FIN", name: "Finance, Tax & Accounting", colorVar: "--mng", description: "GST compliance, enterprise accounting, BI dashboards, and financial reporting tools." },
@@ -169,7 +170,7 @@ export const SOFTWARES = [
 
   // FRL (Freelancers & Creators)
   {
-    symbol: "Fig", name: "Figma", sector: "frl", year: 2016, licence: "free",
+    symbol: "Fig", name: "Figma", sector: "des", year: 2016, licence: "free",
     freeAlt: "Penpot (Open-Source)",
     officialUrl: "https://www.figma.com/",
     docsUrl: "https://help.figma.com/",
@@ -179,7 +180,7 @@ export const SOFTWARES = [
     when: "Standard deliverable format when freelancing on web/app UI projects."
   },
   {
-    symbol: "Ntn", name: "Notion", sector: "frl", year: 2016, licence: "free",
+    symbol: "Ntn", name: "Notion", sector: "biz", year: 2016, licence: "free",
     freeAlt: "AppFlowy / Affine (Open-Source)",
     officialUrl: "https://www.notion.so/",
     docsUrl: "https://www.notion.so/help",
@@ -189,7 +190,7 @@ export const SOFTWARES = [
     when: "Great for organizing freelance client deliverables and personal knowledge bases."
   },
   {
-    symbol: "Dvr", name: "DaVinci Resolve", sector: "frl", year: 2004, licence: "free",
+    symbol: "Dvr", name: "DaVinci Resolve", sector: "des", year: 2004, licence: "free",
     freeAlt: "Kdenlive / Shotcut (Open-Source)",
     officialUrl: "https://www.blackmagicdesign.com/products/davinciresolve",
     docsUrl: "https://www.blackmagicdesign.com/products/davinciresolve/training",
@@ -199,7 +200,7 @@ export const SOFTWARES = [
     when: "Best zero-cost professional video editor with no watermarks."
   },
   {
-    symbol: "Bld", name: "Blender", sector: "frl", year: 1994, licence: "oss",
+    symbol: "Bld", name: "Blender", sector: "3dg", year: 1994, licence: "oss",
     freeAlt: "Built-in 100% Open-Source (Alternative to Maya/3ds Max)",
     officialUrl: "https://www.blender.org/",
     docsUrl: "https://docs.blender.org/manual/en/latest/",
@@ -576,7 +577,7 @@ export const SOFTWARES = [
   }
   ,
   {
-    symbol: "Ps", name: "Adobe Photoshop", sector: "frl", year: 1990, licence: "paid",
+    symbol: "Ps", name: "Adobe Photoshop", sector: "des", year: 1990, licence: "paid",
     freeAlt: "Photopea (Browser) / GIMP / Krita (Open-Source)",
     officialUrl: "https://www.adobe.com/products/photoshop.html",
     docsUrl: "https://helpx.adobe.com/photoshop/user-guide.html",
@@ -586,7 +587,7 @@ export const SOFTWARES = [
     when: "Essential for pixel-level image editing and textures; use Photopea or Krita for a free workflow."
   },
   {
-    symbol: "Ai", name: "Adobe Illustrator", sector: "frl", year: 1987, licence: "paid",
+    symbol: "Ai", name: "Adobe Illustrator", sector: "des", year: 1987, licence: "paid",
     freeAlt: "Inkscape (Open-Source) / Figma Vector",
     officialUrl: "https://www.adobe.com/products/illustrator.html",
     docsUrl: "https://helpx.adobe.com/illustrator/user-guide.html",
@@ -596,7 +597,7 @@ export const SOFTWARES = [
     when: "Use for logos, SVG icons, and print assets; Inkscape is the closest free desktop alternative."
   },
   {
-    symbol: "Axd", name: "Adobe XD", sector: "frl", year: 2016, licence: "paid",
+    symbol: "Axd", name: "Adobe XD", sector: "des", year: 2016, licence: "paid",
     freeAlt: "Figma (Free Starter) / Penpot (Open-Source)",
     officialUrl: "https://helpx.adobe.com/xd/get-started.html",
     docsUrl: "https://helpx.adobe.com/xd/user-guide.html",
@@ -606,7 +607,7 @@ export const SOFTWARES = [
     when: "Useful in legacy Adobe-only studios; Figma or open-source Penpot are preferred for new collaborative teams."
   },
   {
-    symbol: "Ppr", name: "Adobe Premiere Pro", sector: "frl", year: 2003, licence: "paid",
+    symbol: "Ppr", name: "Adobe Premiere Pro", sector: "des", year: 2003, licence: "paid",
     freeAlt: "DaVinci Resolve (Free) / Kdenlive (Open-Source)",
     officialUrl: "https://www.adobe.com/products/premiere.html",
     docsUrl: "https://helpx.adobe.com/premiere-pro/user-guide.html",
@@ -616,7 +617,7 @@ export const SOFTWARES = [
     when: "Pick Premiere Pro when collaborating inside Adobe Creative Cloud; use DaVinci Resolve for free pro color + editing."
   },
   {
-    symbol: "Mya", name: "Autodesk Maya", sector: "frl", year: 1998, licence: "student",
+    symbol: "Mya", name: "Autodesk Maya", sector: "3dg", year: 1998, licence: "student",
     freeAlt: "Blender (100% Open-Source)",
     officialUrl: "https://www.autodesk.com/products/maya/overview",
     docsUrl: "https://help.autodesk.com/view/MAYAUL/2025/ENU/",
@@ -626,7 +627,7 @@ export const SOFTWARES = [
     when: "Free 1-year renewable student licence available; learn Blender first if you want zero-cost commercial freedom."
   },
   {
-    symbol: "Hdn", name: "SideFX Houdini", sector: "frl", year: 1996, licence: "student",
+    symbol: "Hdn", name: "SideFX Houdini", sector: "3dg", year: 1996, licence: "student",
     freeAlt: "Houdini Apprentice (Free Learning Edition) / Blender Geometry Nodes",
     officialUrl: "https://www.sidefx.com/products/houdini/",
     docsUrl: "https://www.sidefx.com/docs/houdini/",
@@ -636,7 +637,7 @@ export const SOFTWARES = [
     when: "Use Houdini Apprentice (free) to master procedural nodes and physics simulations."
   },
   {
-    symbol: "Sbp", name: "Substance 3D Painter", sector: "frl", year: 2014, licence: "student",
+    symbol: "Sbp", name: "Substance 3D Painter", sector: "3dg", year: 2014, licence: "student",
     freeAlt: "ArmorPaint / Quixel Mixer / Blender Texture Paint",
     officialUrl: "https://www.adobe.com/products/substance3d/apps/painter.html",
     docsUrl: "https://helpx.adobe.com/substance-3d-painter/home.html",
@@ -646,7 +647,7 @@ export const SOFTWARES = [
     when: "Free for students and teachers; essential bridge between 3D modeling (Blender/Maya) and game engines."
   },
   {
-    symbol: "Ue5", name: "Unreal Engine 5", sector: "frl", year: 2022, licence: "free",
+    symbol: "Ue5", name: "Unreal Engine 5", sector: "3dg", year: 2022, licence: "free",
     freeAlt: "Godot Engine (MIT Open-Source)",
     officialUrl: "https://www.unrealengine.com/",
     docsUrl: "https://dev.epicgames.com/documentation/en-us/unreal-engine/",
@@ -656,7 +657,7 @@ export const SOFTWARES = [
     when: "Free to use up to $1M gross revenue; top pick for photorealistic 3D games, CGI cinematics, and simulation."
   },
   {
-    symbol: "Uni", name: "Unity", sector: "frl", year: 2005, licence: "free",
+    symbol: "Uni", name: "Unity", sector: "3dg", year: 2005, licence: "free",
     freeAlt: "Godot Engine (MIT Open-Source)",
     officialUrl: "https://unity.com/",
     docsUrl: "https://docs.unity3d.com/",
