@@ -17,8 +17,8 @@ function writeSaved(list) {
 
 function getValidSymbols() {
   const set = new Set();
-  document.querySelectorAll(".tile[data-sym], [data-symbol]").forEach(el => {
-    const s = el.dataset.sym || el.dataset.symbol;
+  document.querySelectorAll(".tile[data-sym], [data-symbol], [data-id]").forEach(el => {
+    const s = el.dataset.sym || el.dataset.symbol || el.dataset.id;
     if (s) set.add(s);
   });
   return set;
@@ -66,45 +66,59 @@ function applySharedStackFromUrl() {
   };
 }
 
-function attachCopyButtonToPopover() {
-  const pop = document.getElementById("savedPopover");
-  if (!pop) return;
-
-  const inject = () => {
-    const saved = readSaved();
-    if (!saved.length || pop.querySelector("#copyStackLinkBtn")) return;
-
-    const row = document.createElement("div");
-    row.style.cssText = "margin-top:10px;padding-top:8px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px";
-    row.innerHTML = `
-      <span style="font-size:11.5px;color:var(--dim)">Shareable stack URL</span>
-      <button type="button" id="copyStackLinkBtn" class="pill" style="font-size:11.5px;padding:4px 10px">Copy link ↗</button>
-    `;
-    pop.appendChild(row);
-
-    row.querySelector("#copyStackLinkBtn").onclick = async (e) => {
-      e.stopPropagation();
-      const btn = e.currentTarget;
-      const current = readSaved();
-      const url = `${location.origin}${location.pathname}?stack=${encodeURIComponent(current.join(","))}`;
-      try {
-        await navigator.clipboard.writeText(url);
-        btn.textContent = "Copied!";
-        setTimeout(() => { btn.textContent = "Copy link ↗"; }, 1600);
-      } catch {
-        prompt("Copy your stack link:", url);
-      }
-    };
-  };
-
-  const obs = new MutationObserver(inject);
-  obs.observe(pop, { childList: true, subtree: true });
-  inject();
+async function copyTextSafe(text) {
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.cssText = "position:fixed;left:-9999px;top:-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
 }
 
+// Intercept clicks on any "Copy link" button inside #savedPopover
+document.addEventListener("click", async (e) => {
+  const btn = e.target.closest("#savedPopover button, #copyStackLinkBtn");
+  if (!btn) return;
+  const label = (btn.textContent || "").trim();
+  if (!/copy\s*link/i.test(label) && btn.id !== "copyStackLinkBtn") return;
+
+  e.preventDefault();
+  e.stopImmediatePropagation();
+
+  const current = readSaved();
+  const url = current.length
+    ? `${location.origin}${location.pathname}?stack=${encodeURIComponent(current.join(","))}`
+    : `${location.origin}${location.pathname}`;
+
+  const ok = await copyTextSafe(url);
+  if (ok) {
+    const orig = btn.dataset.origLabel || label || "Copy link ↗";
+    btn.dataset.origLabel = orig;
+    btn.textContent = "✓ Link copied!";
+    btn.style.borderColor = "#34d399";
+    btn.style.color = "#34d399";
+    setTimeout(() => {
+      btn.textContent = orig;
+      btn.style.borderColor = "";
+      btn.style.color = "";
+    }, 1800);
+  } else {
+    prompt("Copy your stack link:", url);
+  }
+}, true);
+
 window.addEventListener("DOMContentLoaded", () => {
-  setTimeout(() => {
-    applySharedStackFromUrl();
-    attachCopyButtonToPopover();
-  }, 150);
+  setTimeout(applySharedStackFromUrl, 150);
 });
