@@ -58,15 +58,14 @@ function getAnonId() {
   return id;
 }
 
-// 0. Click outside side-drawer (#p or #sp) or press Escape to close cleanly without scrolling up
+// 0. Click outside side-drawer (#p or #sp) or press Escape to close cleanly
 function initClickOutsideDrawer() {
   document.addEventListener("click", (e) => {
     const drawer = document.getElementById("p") || document.getElementById("sp");
     if (!drawer) return;
-    const isOpen = drawer.classList.contains("open") || getComputedStyle(drawer).transform !== "none" && drawer.offsetWidth > 0 && drawer.getBoundingClientRect().left < window.innerWidth - 20;
-    if (!isOpen) return;
-    if (drawer.contains(e.target)) return;
-    if (e.target.closest(".tile, button, a, input, select, #deepModal, #swCompareModal, #suggestToolModal")) return;
+    const isOpen = drawer.classList.contains("open") || (drawer.offsetWidth > 0 && drawer.getBoundingClientRect().left < window.innerWidth - 20);
+    if (!isOpen || drawer.contains(e.target)) return;
+    if (e.target.closest(".tile, button, a, input, select, #deepModal, #swCompareModal, #swCompareTray, #suggestToolModal")) return;
 
     const closeBtn = [...drawer.querySelectorAll("button")].find(b => /Close/i.test(b.textContent));
     if (closeBtn) closeBtn.click();
@@ -81,7 +80,7 @@ function initClickOutsideDrawer() {
   });
 }
 
-// 1. Clean 2-button footer inside My Stack popover + ?stack= loader
+// 1. Shareable My Stack (?stack=Rs,Cs,Ph + Copy link button inside My Stack popover)
 function initShareableStack() {
   const param = new URLSearchParams(location.search).get("stack");
   if (param) {
@@ -197,7 +196,7 @@ function initInterviewQA() {
   new MutationObserver(inject).observe(deepContent, { childList: true, subtree: true });
 }
 
-// 3. Report button right beside "Helpful" on every student note inside #p
+// 3. Note Report button with 2-step confirmation (prevents accidental clicks)
 function initNoteReports() {
   const drawer = document.getElementById("p");
   if (!drawer) return;
@@ -218,8 +217,26 @@ function initNoteReports() {
       repBtn.style.cssText = "font-size:11.5px;padding:3px 9px;color:var(--dim);cursor:pointer";
       repBtn.onclick = async (e) => {
         e.stopPropagation();
+        if (repBtn.dataset.armed !== "1") {
+          repBtn.dataset.armed = "1";
+          repBtn.textContent = "Confirm report?";
+          repBtn.style.color = "#f87171";
+          repBtn.style.borderColor = "rgba(248,113,113,.45)";
+          setTimeout(() => {
+            if (repBtn.dataset.armed === "1") {
+              repBtn.dataset.armed = "";
+              repBtn.textContent = "Report";
+              repBtn.style.color = "var(--dim)";
+              repBtn.style.borderColor = "";
+            }
+          }, 3500);
+          return;
+        }
+        repBtn.dataset.armed = "done";
         repBtn.disabled = true;
         repBtn.textContent = "Reported";
+        repBtn.style.color = "var(--dim)";
+        repBtn.style.borderColor = "";
         await fetch(`${SUPABASE_URL}/rest/v1/note_reports`, {
           method: "POST",
           headers: {
@@ -241,7 +258,7 @@ function initNoteReports() {
   new MutationObserver(inject).observe(drawer, { childList: true, subtree: true });
 }
 
-// 4. Clean "+ Compare" pill aligned with "Official Site ↗ | Learn / Docs ↗" inside #sp
+// 4. Domain Softwares Compare A vs B (reads exact software title & persists across drawer opens)
 function initSoftwareCompare() {
   const sp = document.getElementById("sp");
   if (!sp) return;
@@ -253,9 +270,32 @@ function initSoftwareCompare() {
     sq.dispatchEvent(new Event("input", { bubbles: true }));
   }
 
-  const compareList = [];
+  function getList() {
+    try { return JSON.parse(sessionStorage.getItem("cspt_sw_compare") || "[]"); } catch { return []; }
+  }
+  function saveList(arr) {
+    sessionStorage.setItem("cspt_sw_compare", JSON.stringify(arr));
+  }
+
+  function extractSoftwareInfo() {
+    const titleEl = sp.querySelector("h2");
+    const name = (titleEl?.textContent || "").trim() || "Software";
+    const subEl = titleEl?.nextElementSibling;
+    const meta = (subEl?.textContent || "").trim();
+
+    const sections = [];
+    sp.querySelectorAll("h3, h4, .lbl, .sec-lbl").forEach(lbl => {
+      const val = lbl.nextElementSibling?.innerText?.trim();
+      if (val) sections.push(`${lbl.textContent.trim()}: ${val}`);
+    });
+    const details = sections.slice(0, 4).join("\n\n") ||
+      sp.innerText.split("\n").map(s => s.trim()).filter(Boolean).slice(4, 12).join("\n");
+
+    return { name, meta, details };
+  }
 
   function renderBar() {
+    const compareList = getList();
     let bar = document.getElementById("swCompareTray");
     if (!bar) {
       bar = document.createElement("div");
@@ -271,32 +311,35 @@ function initSoftwareCompare() {
     bar.innerHTML = `
       <span style="color:var(--dim)">Compare (${compareList.length}/2):</span>
       <strong style="color:var(--ink)">${compareList.map(x => x.name).join(" vs ")}</strong>
-      ${compareList.length === 2 ? `<button type="button" id="swRunCompareBtn" class="btn-solid" style="font-size:12px;padding:5px 10px">Compare now</button>` : ""}
-      <button type="button" id="swClearCompareBtn" class="pill" style="font-size:12px;padding:4px 8px">✕</button>
+      ${compareList.length === 2 ? `<button type="button" id="swRunCompareBtn" class="btn-solid" style="font-size:12px;padding:6px 12px;cursor:pointer">Compare now</button>` : `<span style="font-size:12px;color:var(--dim)">(pick 1 more)</span>`}
+      <button type="button" id="swClearCompareBtn" class="pill" style="font-size:12px;padding:4px 8px;cursor:pointer">✕</button>
     `;
     bar.querySelector("#swClearCompareBtn").onclick = () => {
-      compareList.length = 0;
+      saveList([]);
       renderBar();
+      const drawerBtn = document.getElementById("swDrawerCompareBtn");
+      if (drawerBtn) drawerBtn.textContent = "+ Compare";
     };
     const runBtn = bar.querySelector("#swRunCompareBtn");
     if (runBtn) {
       runBtn.onclick = () => {
-        const [a, b] = compareList;
+        const [a, b] = getList();
+        if (!a || !b) return;
         let modal = document.getElementById("swCompareModal");
         if (!modal) {
           modal = document.createElement("div");
           modal.id = "swCompareModal";
-          modal.style.cssText = "position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;padding:16px";
+          modal.style.cssText = "position:fixed;inset:0;z-index:140;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px";
           document.body.appendChild(modal);
         }
         modal.style.display = "flex";
         modal.innerHTML = `
-          <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:720px;width:100%;padding:20px;max-height:85vh;overflow:auto">
+          <div style="background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:740px;width:100%;padding:20px;max-height:85vh;overflow:auto">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
               <h3 style="margin:0;font-size:18px;color:var(--ink)">${a.name} vs ${b.name}</h3>
-              <button type="button" id="closeSwCompare" class="pill">Close ✕</button>
+              <button type="button" id="closeSwCompare" class="pill" style="cursor:pointer">Close ✕</button>
             </div>
-            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;font-size:13px;line-height:1.55">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;font-size:13px;line-height:1.55">
               ${[a, b].map(item => `
                 <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px">
                   <div style="font-size:16px;font-weight:700;color:var(--ink);margin-bottom:4px">${item.name}</div>
@@ -313,33 +356,35 @@ function initSoftwareCompare() {
     }
   }
 
+  renderBar();
+
   new MutationObserver(() => {
     const docsLink = [...sp.querySelectorAll("a")].find(a => /Learn \/ Docs/i.test(a.textContent));
     if (!docsLink || docsLink.parentNode.querySelector("#swDrawerCompareBtn")) return;
+
+    const info = extractSoftwareInfo();
+    const isAdded = getList().some(x => x.name === info.name);
 
     const btn = document.createElement("button");
     btn.id = "swDrawerCompareBtn";
     btn.type = "button";
     btn.className = "pill";
     btn.style.cssText = "font-size:12.5px;cursor:pointer";
-    btn.textContent = "+ Compare";
+    btn.textContent = isAdded ? "✓ Added" : "+ Compare";
     btn.onclick = (e) => {
       e.stopPropagation();
-      const headings = [...sp.querySelectorAll("h1, h2, h3")].map(el => el.textContent.trim()).filter(Boolean);
-      const name = headings[1] || headings[0] || "Software";
-      const lines = sp.innerText.split("\n").map(s => s.trim()).filter(Boolean).filter(s => !/^(Close|Official Site|Learn \/ Docs|\+ Compare|✓ Added)/.test(s));
-      const meta = lines.slice(2, 4).join(" · ");
-      const details = lines.slice(4, 14).join("\n");
-
-      const idx = compareList.findIndex(x => x.name === name);
+      const current = extractSoftwareInfo();
+      const list = getList();
+      const idx = list.findIndex(x => x.name === current.name);
       if (idx >= 0) {
-        compareList.splice(idx, 1);
+        list.splice(idx, 1);
         btn.textContent = "+ Compare";
       } else {
-        if (compareList.length >= 2) compareList.shift();
-        compareList.push({ name, meta, details });
+        if (list.length >= 2) list.shift();
+        list.push(current);
         btn.textContent = "✓ Added";
       }
+      saveList(list);
       renderBar();
     };
     docsLink.parentNode.appendChild(btn);
