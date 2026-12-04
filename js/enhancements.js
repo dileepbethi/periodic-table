@@ -114,15 +114,16 @@ function initInterviewQA() {
     const textSample = (deepContent.querySelector("h1, h2, h3")?.textContent || deepContent.textContent.slice(0, 140)).trim();
     if (!textSample) return;
 
-    const matchedKey = Object.keys(INTERVIEW_QA).find(k =>
+    const parenSym = textSample.match(/\(([A-Za-z0-9+#]{1,4})\)/)?.[1];
+    const matchedKey = (parenSym && INTERVIEW_QA[parenSym]) ? parenSym : Object.keys(INTERVIEW_QA).find(k =>
       new RegExp(`\\b${k}\\b`).test(textSample) ||
       (k === "Py" && /Python/i.test(textSample)) ||
       (k === "Js" && /JavaScript/i.test(textSample)) ||
       (k === "Ts" && /TypeScript/i.test(textSample)) ||
       (k === "Jv" && /\bJava\b/i.test(textSample)) ||
       (k === "Rs" && /\bRust\b/i.test(textSample)) ||
-      (k === "Cpp" && /C\+\+/i.test(textSample)) ||
-      (k === "Sql" && /\bSQL\b/i.test(textSample)) ||
+      (k === "Cp" && /C\+\+/i.test(textSample)) ||
+      (k === "Sq" && /\bSQL\b/i.test(textSample)) ||
       (k === "Go" && /\bGo\b/i.test(textSample))
     );
     if (!matchedKey) return;
@@ -353,5 +354,6 @@ window.addEventListener("DOMContentLoaded", () => {
   initNoteReports();
   initSoftwareCompare();
 });
+
 
 

@@ -303,5 +303,86 @@
     ["Difference between concurrent signal assignment and a process block?", "Statements outside a process run concurrently in hardware; statements inside a process execute sequentially on sensitivity list changes."],
     ["Why is VHDL strongly typed compared to Verilog?", "VHDL forbids mixing bit widths or signed/unsigned types implicitly, catching bus-mismatch bugs before synthesis."],
     ["Difference between signal and variable in VHDL?", "Signals schedule updates at the end of a simulation delta cycle (modeling wires/registers); variables update immediately inside a process."]
+  ],
+  Wa: [
+    ["How does WebAssembly achieve near-native speed in the browser?", "Wasm compiles to a compact binary stack-machine format decoded and JIT/AOT-compiled directly to native machine code without JS parsing overhead."],
+    ["How does WebAssembly's Linear Memory model ensure sandboxing?", "Each Wasm module accesses only its own bounds-checked contiguous ArrayBuffer, preventing arbitrary host memory reads or writes."],
+    ["When should you choose WebAssembly over plain JavaScript?", "For CPU-intensive workloads like video/audio codecs, CAD/3D engines, cryptography, and porting existing C/C++/Rust libraries to the web."]
+  ],
+  Fl: [
+    ["Why is Futhark strictly purely functional with no recursion?", "Banning side effects and recursion lets the compiler analyze all nested array parallelism statically and compile directly to fused OpenCL/CUDA GPU kernels."],
+    ["What is SOAC (Second-Order Array Combinator) fusion?", "Futhark fuses chained map, reduce, and scan operations into single GPU kernels, eliminating intermediate global-memory allocations."],
+    ["How do uniqueness types allow in-place updates in Futhark?", "A unique array type (*[]t) guarantees no other references exist, letting the compiler mutate memory in place safely without breaking purity."]
+  ],
+  Tf: [
+    ["Difference between count and for_each in Terraform HCL?", "count indexes resources by integer list position (fragile when items shift); for_each keys resources stably by map/set keys."],
+    ["Why is remote state locking critical in Terraform?", "State locking (e.g., S3 + DynamoDB or Terraform Cloud) prevents concurrent applies from corrupting infrastructure state."],
+    ["Difference between terraform plan, apply, and import?", "plan previews DAG diff changes, apply executes them, and import brings existing cloud resources under Terraform state management."]
+  ],
+  Cy: [
+    ["How does Cypher's ASCII-art pattern matching work?", "Nodes are written in parentheses (u:User) and relationships in brackets -[:FOLLOWS]->, mirroring graph topology directly in queries."],
+    ["Difference between MATCH and MERGE in Cypher?", "MATCH finds existing patterns (returning nothing if absent); MERGE finds a pattern or creates it atomically if it does not exist."],
+    ["Why are graph traversals faster than SQL JOINs for deep relationships?", "Graph databases use index-free adjacency—each node stores direct pointers to neighbors, making multi-hop traversal O(degree) rather than O(log N) index lookups."]
+  ],
+  Aw: [
+    ["Explain Awk's pattern-action execution model and BEGIN/END blocks.", "Awk reads input line-by-line, running matching 'pattern { action }' rules on each record; BEGIN runs before input and END runs after EOF."],
+    ["How do FS, OFS, RS, and NR control Awk text processing?", "FS/OFS set input/output field delimiters, RS sets the record separator, and NR tracks the current line/record number."],
+    ["How do associative arrays work in Awk?", "All Awk arrays are hash maps keyed by strings (e.g., count[$1]++), making log aggregation one-liners effortless."]
+  ],
+  Cb: [
+    ["Explain the four divisions of a COBOL program.", "IDENTIFICATION (program metadata), ENVIRONMENT (files/hardware), DATA (record layouts/PIC clauses), and PROCEDURE (executable business logic)."],
+    ["Why does COBOL use COMP-3 (packed decimal) instead of floating-point?", "Packed decimal stores two digits per byte in exact base-10, preventing binary floating-point rounding errors in banking/finance."],
+    ["What does a PIC (Picture) clause define?", "PIC specifies exact field storage width and data type—e.g., PIC 9(5)V99 defines a 7-digit numeric value with 2 implied decimal places."]
+  ],
+  Pg: [
+    ["How do facts, rules, and queries work in Prolog?", "Facts declare truths, rules state logical implications (:-), and queries ask the inference engine to prove goals via pattern matching."],
+    ["Explain unification and backtracking in Prolog.", "Unification binds variables to make terms match; if a subgoal fails, Prolog automatically backtracks to explore alternative rules."],
+    ["What does the cut operator (!) do?", "Cut commits to all variable bindings made so far in the current rule, pruning unnecessary backtracking branches."]
+  ],
+  Sm: [
+    ["What does 'Everything is an Object' mean in Smalltalk?", "Numbers, classes, blocks, and even control structures (ifTrue:ifFalse:) are objects that execute via message passing."],
+    ["Difference between unary, binary, and keyword messages?", "Unary takes no args (arr size), binary uses symbols (3 + 4), and keyword messages use colons (arr at: 1 put: 'x')."],
+    ["How does Smalltalk's live image-based environment work?", "Code, live objects, and IDE state persist inside a single memory snapshot (.image), allowing live inspection and hot editing while running."]
+  ],
+  Ch: [
+    ["How does Chef's declarative Resource & Recipe model ensure idempotency?", "Each resource (package, template, service) tests current node state first and converges it only if it differs from the desired state."],
+    ["Difference between Cookbooks, Recipes, and Roles/Environments?", "Recipes define ordered resources, Cookbooks package recipes with templates/attributes, and Environments pin cookbook versions across dev/prod."],
+    ["What is Ohai in Chef?", "Ohai automatically profiles each node at the start of a chef-client run (OS, IP, CPU, RAM) and exposes those facts as node attributes."]
+  ],
+  Ml: [
+    ["Why is MATLAB optimized for matrix operations?", "MATLAB stores matrices in contiguous double-precision arrays backed by multithreaded BLAS/LAPACK routines."],
+    ["Difference between * and .* in MATLAB?", "* performs true linear-algebra matrix multiplication; .* performs element-wise multiplication."],
+    ["How does Simulink connect with MATLAB?", "Simulink models dynamic control and power systems visually using block diagrams while reading/writing parameters from the MATLAB workspace."]
+  ],
+  Vg: [
+    ["How does Verilog model hardware concurrency vs sequential C?", "Hardware blocks (always @(posedge clk)) execute concurrently every clock edge, whereas C executes sequentially."],
+    ["Difference between blocking (=) and non-blocking (<=) assignments?", "Use <= in sequential clocked blocks so flip-flops update simultaneously; use = in combinational blocks to avoid race conditions."],
+    ["Difference between wire and reg / logic?", "wire represents continuous physical connections; reg/logic holds state across procedural blocks (synthesizing to flip-flops or combinational logic)."]
+  ],
+  Lv: [
+    ["Explain LabVIEW's Dataflow programming paradigm.", "A node executes only when ALL of its input wires receive data, enabling automatic parallel execution without manual threads."],
+    ["Difference between Front Panel and Block Diagram in a VI?", "The Front Panel is the interactive operator UI (controls & indicators), while the Block Diagram holds the graphical G wiring logic."],
+    ["Difference between Local Variables, Property Nodes, and Wires?", "Wires pass data cleanly by dataflow; Local Variables read/write front-panel controls directly (risking race conditions if overused)."]
+  ],
+  Ld: [
+    ["How does a PLC scan cycle execute Ladder Logic?", "Every scan reads physical inputs into an input image table, solves rungs top-to-bottom/left-to-right, and updates physical outputs."],
+    ["Difference between Normally Open (NO), Normally Closed (NC), and OTE coils?", "NO passes power when its bit is 1, NC passes power when its bit is 0, and OTE energizes an output bit when the rung evaluates true."],
+    ["How does a Seal-In (latching) rung work for motor start/stop?", "An auxiliary contact of the motor coil is wired in parallel with the momentary Start button, keeping the coil energized until the NC Stop button breaks power."]
+  ],
+  Gc: [
+    ["Difference between G90 (Absolute) and G91 (Incremental) positioning?", "G90 moves to exact coordinates relative to the work zero (G54); G91 moves by a relative distance from the current tool position."],
+    ["Difference between G00, G01, and G02/G03 motion commands?", "G00 is rapid non-cutting positioning, G01 is linear feed-rate cutting, and G02/G03 cut clockwise/counter-clockwise circular arcs."],
+    ["What is the difference between G-codes and M-codes?", "G-codes control geometry and tool motion paths, while M-codes control auxiliary machine functions (spindle on/off M03/M05, coolant M08, program end M30)."]
+  ],
+  Al: [
+    ["How does AutoLISP manipulate AutoCAD entities programmatically?", "Entities are stored in the drawing database as association lists of DXF group codes (e.g., 0=type, 8=layer, 10=start point), modified via entget and entmod."],
+    ["What is a selection set (ssget) in AutoLISP?", "ssget queries drawing objects by filter criteria (layer, entity type, window) so scripts can batch-edit hundreds of CAD objects in milliseconds."],
+    ["How do you expose an AutoLISP function as a native AutoCAD command?", "Prefixing the function name with c: (e.g., (defun c:mycmd () ...)) registers MYCMD directly at the AutoCAD command prompt."]
+  ],
+  Ju: [
+    ["How does Julia solve the 'two-language problem'?", "Julia uses JIT compilation via LLVM with type specialization, letting researchers prototype in high-level syntax at C speeds."],
+    ["What is Multiple Dispatch in Julia?", "Functions select which compiled method to run based on the runtime types of ALL arguments, not just the first receiver object."],
+    ["Why does type stability matter for Julia performance?", "When return types depend deterministically on input types, LLVM eliminates boxing and dynamic dispatch inside hot loops."]
   ]
 };
+
