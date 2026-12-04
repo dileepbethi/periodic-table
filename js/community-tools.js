@@ -1,5 +1,5 @@
 ﻿const SUPABASE_URL = "https://ycudoeolppofwvyjnkcv.supabase.co";
-const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InljdWRvZW9scHBvZnd2eWpua2N2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUwMTk1NDAsImV4cCI6MjA5MDU5NTU0MH0.K0cW2fH7-G10gQ_uV2r_q2y3a6m4f0q7d_0Q7tS8gA0";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InljdWRvZW9scHBvZnd2eWpua2N2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYyMjUwNzksImV4cCI6MjExMTgwMTA3OX0.mK9_Lrg6wi-qURfFJkLJbRM0aez1bTuDJY3Yzmmx4yo";
 
 function getAnonId() {
   let id = localStorage.getItem("cspt_anon_uid");
@@ -126,4 +126,5 @@ window.addEventListener("DOMContentLoaded", () => {
   mountSuggestButton();
   attachNoteReportButtons();
 });
+
 
