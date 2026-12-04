@@ -2,7 +2,7 @@ export const SW_SECTORS = [
   { id: "dev", short: "DEV", name: "Coding, IDEs & Version Control", colorVar: "--sys", description: "Code editors, AI IDEs, compilers, and Git collaboration tools for software developers." },
   { id: "cld", short: "CLD", name: "Cloud, PaaS, Containers & Data Centers", colorVar: "--eng", description: "PaaS deployment platforms, container runtimes, server hypervisors, and edge infrastructure." },
   { id: "erp", short: "ERP", name: "SAP, Enterprise ERP & SaaS", colorVar: "--mng", description: "SAP enterprise suites, SAP BTP PaaS, CRM platforms, and IT service management." },
-  { id: "frl", short: "CRT", name: "Design, Video, 3D/CGI, Game Dev & Creators", colorVar: "--scr", description: "Graphic design, UI/UX, video editing, 3D/CGI modeling, game engines, and solo creator tools." },,
+  { id: "frl", short: "CRT", name: "Design, Video, 3D/CGI, Game Dev & Creators", colorVar: "--scr", description: "Graphic design, UI/UX, video editing, 3D/CGI modeling, game engines, and solo creator tools." },
   { id: "eng", short: "ENG", name: "Engineering & Core Tech", colorVar: "--sys", description: "CAD, circuit simulation, PCB design, and industrial engineering simulation software." },
   { id: "gov", short: "GOV", name: "Indian Govt & e-Governance", colorVar: "--data", description: "Digital governance, public finance, procurement, and ISRO satellite GIS portals." },
   { id: "fin", short: "FIN", name: "Finance, Tax & Accounting", colorVar: "--mng", description: "GST compliance, enterprise accounting, BI dashboards, and financial reporting tools." },
