@@ -1,8 +1,8 @@
-﻿export const SW_SECTORS = [
+export const SW_SECTORS = [
   { id: "dev", short: "DEV", name: "Coding, IDEs & Version Control", colorVar: "--sys", description: "Code editors, AI IDEs, compilers, and Git collaboration tools for software developers." },
   { id: "cld", short: "CLD", name: "Cloud, PaaS, Containers & Data Centers", colorVar: "--eng", description: "PaaS deployment platforms, container runtimes, server hypervisors, and edge infrastructure." },
   { id: "erp", short: "ERP", name: "SAP, Enterprise ERP & SaaS", colorVar: "--mng", description: "SAP enterprise suites, SAP BTP PaaS, CRM platforms, and IT service management." },
-  { id: "frl", short: "FRL", name: "Freelancers, Creators & Solo Builders", colorVar: "--scr", description: "Design, client billing, video production, 3D modeling, and workspace tools for independent earners." },
+  { id: "frl", short: "CRT", name: "Design, Video, 3D/CGI, Game Dev & Creators", colorVar: "--scr", description: "Graphic design, UI/UX, video editing, 3D/CGI modeling, game engines, and solo creator tools." },,
   { id: "eng", short: "ENG", name: "Engineering & Core Tech", colorVar: "--sys", description: "CAD, circuit simulation, PCB design, and industrial engineering simulation software." },
   { id: "gov", short: "GOV", name: "Indian Govt & e-Governance", colorVar: "--data", description: "Digital governance, public finance, procurement, and ISRO satellite GIS portals." },
   { id: "fin", short: "FIN", name: "Finance, Tax & Accounting", colorVar: "--mng", description: "GST compliance, enterprise accounting, BI dashboards, and financial reporting tools." },
@@ -573,5 +573,96 @@ export const SOFTWARES = [
     usedIn: ["Real-time server metrics", "Alerting dashboards", "Log visualization"],
     summary: "Open-source observability and real-time metrics visualization platform.",
     when: "Industry standard for monitoring live servers, APIs, and IoT telemetry."
+  }
+  ,
+  {
+    symbol: "Ps", name: "Adobe Photoshop", sector: "frl", year: 1990, licence: "paid",
+    freeAlt: "Photopea (Browser) / GIMP / Krita (Open-Source)",
+    officialUrl: "https://www.adobe.com/products/photoshop.html",
+    docsUrl: "https://helpx.adobe.com/photoshop/user-guide.html",
+    usedBy: ["Graphic Designers", "UI Designers", "Photographers & Game Artists"],
+    usedIn: ["Raster photo retouching", "Compositing & key art", "Game texture painting"],
+    summary: "Industry-standard raster image editor for layered photo manipulation, digital painting, and visual compositing.",
+    when: "Essential for pixel-level image editing and textures; use Photopea or Krita for a free workflow."
+  },
+  {
+    symbol: "Ai", name: "Adobe Illustrator", sector: "frl", year: 1987, licence: "paid",
+    freeAlt: "Inkscape (Open-Source) / Figma Vector",
+    officialUrl: "https://www.adobe.com/products/illustrator.html",
+    docsUrl: "https://helpx.adobe.com/illustrator/user-guide.html",
+    usedBy: ["Brand Designers", "Illustrators", "Frontend & Icon Designers"],
+    usedIn: ["Scalable SVG logos & icons", "Print & packaging layouts", "Vector illustrations"],
+    summary: "Precision vector graphics editor where artwork scales infinitely without losing sharpness.",
+    when: "Use for logos, SVG icons, and print assets; Inkscape is the closest free desktop alternative."
+  },
+  {
+    symbol: "Axd", name: "Adobe XD", sector: "frl", year: 2016, licence: "paid",
+    freeAlt: "Figma (Free Starter) / Penpot (Open-Source)",
+    officialUrl: "https://helpx.adobe.com/xd/get-started.html",
+    docsUrl: "https://helpx.adobe.com/xd/user-guide.html",
+    usedBy: ["UI/UX Designers", "Product Designers", "Creative Cloud Teams"],
+    usedIn: ["Wireframing & interactive flows", "Auto-animate prototypes", "Creative Cloud handoff"],
+    summary: "Vector-based UI/UX prototyping tool integrated with Photoshop and Illustrator asset libraries.",
+    when: "Useful in legacy Adobe-only studios; Figma or open-source Penpot are preferred for new collaborative teams."
+  },
+  {
+    symbol: "Ppr", name: "Adobe Premiere Pro", sector: "frl", year: 2003, licence: "paid",
+    freeAlt: "DaVinci Resolve (Free) / Kdenlive (Open-Source)",
+    officialUrl: "https://www.adobe.com/products/premiere.html",
+    docsUrl: "https://helpx.adobe.com/premiere-pro/user-guide.html",
+    usedBy: ["Video Editors", "YouTubers & Filmmakers", "Media Agencies"],
+    usedIn: ["Multi-track timeline editing", "Documentary & commercial cuts", "After Effects dynamic linking"],
+    summary: "Timeline-based non-linear video editor widely used in broadcast, YouTube production, and agency workflows.",
+    when: "Pick Premiere Pro when collaborating inside Adobe Creative Cloud; use DaVinci Resolve for free pro color + editing."
+  },
+  {
+    symbol: "Mya", name: "Autodesk Maya", sector: "frl", year: 1998, licence: "student",
+    freeAlt: "Blender (100% Open-Source)",
+    officialUrl: "https://www.autodesk.com/products/maya/overview",
+    docsUrl: "https://help.autodesk.com/view/MAYAUL/2025/ENU/",
+    usedBy: ["3D Character Animators", "VFX Studios", "AAA Game Artists"],
+    usedIn: ["Character rigging & keyframe animation", "Film & TV VFX pipelines", "Hard-surface & organic modeling"],
+    summary: "Hollywood and AAA studio standard for 3D character rigging, animation, and complex VFX production pipelines.",
+    when: "Free 1-year renewable student licence available; learn Blender first if you want zero-cost commercial freedom."
+  },
+  {
+    symbol: "Hdn", name: "SideFX Houdini", sector: "frl", year: 1996, licence: "student",
+    freeAlt: "Houdini Apprentice (Free Learning Edition) / Blender Geometry Nodes",
+    officialUrl: "https://www.sidefx.com/products/houdini/",
+    docsUrl: "https://www.sidefx.com/docs/houdini/",
+    usedBy: ["FX Technical Directors", "VFX & Film Artists", "Procedural Game Artists"],
+    usedIn: ["Procedural destruction, fire & water FX", "Open-world terrain generation", "VEX node-based simulations"],
+    summary: "Node-based procedural 3D and physics simulation powerhouse behind modern blockbuster VFX and open-world games.",
+    when: "Use Houdini Apprentice (free) to master procedural nodes and physics simulations."
+  },
+  {
+    symbol: "Sbp", name: "Substance 3D Painter", sector: "frl", year: 2014, licence: "student",
+    freeAlt: "ArmorPaint / Quixel Mixer / Blender Texture Paint",
+    officialUrl: "https://www.adobe.com/products/substance3d/apps/painter.html",
+    docsUrl: "https://helpx.adobe.com/substance-3d-painter/home.html",
+    usedBy: ["3D Environment Artists", "Game Prop Artists", "CGI Look-Dev Artists"],
+    usedIn: ["PBR material & texture painting", "Smart wear, rust & edge-wear masks", "Direct export to Unreal & Unity"],
+    summary: "Industry-standard 3D PBR texture painting app for creating realistic wear, metal, fabric, and surface detail on 3D meshes.",
+    when: "Free for students and teachers; essential bridge between 3D modeling (Blender/Maya) and game engines."
+  },
+  {
+    symbol: "Ue5", name: "Unreal Engine 5", sector: "frl", year: 2022, licence: "free",
+    freeAlt: "Godot Engine (MIT Open-Source)",
+    officialUrl: "https://www.unrealengine.com/",
+    docsUrl: "https://dev.epicgames.com/documentation/en-us/unreal-engine/",
+    usedBy: ["Game Developers", "Virtual Production & CGI Studios", "Architectural Visualizers"],
+    usedIn: ["AAA & indie 3D games (C++ & Blueprints)", "Nanite & Lumen real-time CGI", "Film virtual sets & simulations"],
+    summary: "Real-time 3D creation and game engine featuring Nanite virtualized geometry, Lumen global illumination, and C++/Blueprints.",
+    when: "Free to use up to $1M gross revenue; top pick for photorealistic 3D games, CGI cinematics, and simulation."
+  },
+  {
+    symbol: "Uni", name: "Unity", sector: "frl", year: 2005, licence: "free",
+    freeAlt: "Godot Engine (MIT Open-Source)",
+    officialUrl: "https://unity.com/",
+    docsUrl: "https://docs.unity3d.com/",
+    usedBy: ["Indie & Mobile Game Devs", "AR/VR Engineers", "Simulation Developers"],
+    usedIn: ["2D & 3D cross-platform games (C#)", "Android/iOS mobile hits", "Meta Quest & AR/VR apps"],
+    summary: "Cross-platform C# game engine dominating mobile gaming, indie 2D/3D titles, and AR/VR spatial applications.",
+    when: "Free Personal & Student plans; best choice for C# developers targeting mobile, 2D/3D indie games, or XR."
   }
 ];

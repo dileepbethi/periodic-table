@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = "cspt-offline-v29";
+const CACHE_NAME = "cspt-offline-v30";
 const STATIC_ASSETS = [
   "/",
   "/index.html",
