@@ -589,3 +589,45 @@ table.cmp { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-to
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* === Domain Softwares Spacious Toolbar Layout (matches index.html airiness) === */
+body.sw-page .bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 14px;
+  margin-top: 18px;
+}
+body.sw-page .bar input[type="search"],
+body.sw-page .bar #q {
+  flex: 1 1 340px;
+  min-width: 260px;
+  max-width: 480px;
+  padding: 10px 16px;
+}
+body.sw-page .bar .chips,
+body.sw-page #legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 100%;
+}
+body.sw-page .bar2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-top: 12px;
+}
+body.sw-page .bar2 .seg {
+  display: inline-flex;
+  align-items: center;
+}
+body.sw-page .bar2 select {
+  min-width: 175px;
+}
+body.sw-page .bar2 #count,
+body.sw-page .bar2 .count {
+  margin-left: 4px;
+}

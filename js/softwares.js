@@ -76,7 +76,7 @@ function renderTile(sw, idx, isMatch) {
   const current = state.selectedIndex === idx ? 'aria-current="true"' : "";
 
   return `
-    <div class="t${isMatch ? "" : " off"}" style="--c:${color}" ${current}>
+    <div class="t${isMatch ? "" : " off"}" style="--c:${color || "#94a3b8"}" ${current}>
       <button type="button" class="t-main" data-idx="${idx}">
         <small>${sw.year}</small>
         <span class="sym">${esc(sw.symbol)}</span>
@@ -236,6 +236,7 @@ function init() {
 }
 
 init();
+
 
 
 
