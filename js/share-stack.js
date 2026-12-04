@@ -1,4 +1,4 @@
-﻿import { LANGUAGES } from "../data/languages.js";
+﻿import { LANGUAGES, GROUPS } from "../data/languages.js";
 
 const STORAGE_KEY = "cspt_saved";
 
@@ -38,49 +38,24 @@ async function copyTextSafe(text) {
   }
 }
 
-function filterTableToSharedStack(symbolSet) {
-  const tiles = document.querySelectorAll(".tile");
-  if (!tiles.length) return false;
-
-  tiles.forEach(tile => {
-    const sym = tile.dataset.sym || tile.dataset.symbol || tile.querySelector(".sym, .symbol, strong")?.textContent?.trim();
-    const match = symbolSet.has(sym);
-    tile.style.display = match ? "" : "none";
-    if (match) {
-      tile.style.boxShadow = "0 0 0 1.5px rgba(245,158,11,.75), 0 8px 24px rgba(245,158,11,.12)";
-    }
+function openLanguageTile(symbol) {
+  const tiles = [...document.querySelectorAll(".tile")];
+  const target = tiles.find(t => {
+    const s = t.dataset.sym || t.dataset.symbol || t.querySelector(".sym, .symbol, strong")?.textContent?.trim();
+    return s === symbol;
   });
-
-  // Hide empty category sections while viewing shared stack
-  document.querySelectorAll(".group-row, .group-sec, section").forEach(sec => {
-    const secTiles = sec.querySelectorAll(".tile");
-    if (!secTiles.length) return;
-    const anyVisible = [...secTiles].some(t => t.style.display !== "none");
-    sec.style.display = anyVisible ? "" : "none";
-  });
-
-  const countEl = document.getElementById("count");
-  if (countEl) countEl.textContent = `${symbolSet.size} of ${LANGUAGES.length} shown (shared stack)`;
-  return true;
+  if (target) {
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    target.click();
+  }
 }
 
-function clearSharedStackFilter() {
-  document.querySelectorAll(".tile").forEach(tile => {
-    tile.style.display = "";
-    tile.style.boxShadow = "";
-  });
-  document.querySelectorAll(".group-row, .group-sec, section").forEach(sec => {
-    if (sec.querySelectorAll(".tile").length) sec.style.display = "";
-  });
-  const countEl = document.getElementById("count");
-  if (countEl) countEl.textContent = `${LANGUAGES.length} of ${LANGUAGES.length} shown`;
-}
-
-function initSharedStackView() {
+function initSharedStackModal() {
   const param = new URLSearchParams(location.search).get("stack");
-  if (!param) return;
+  if (!param || document.getElementById("sharedStackOverlay")) return;
 
   const langMap = new Map(LANGUAGES.map(l => [l.symbol.toLowerCase(), l]));
+  const groupMap = new Map(GROUPS.map(g => [g.id, g]));
   const matchedLangs = [];
   const seen = new Set();
 
@@ -95,48 +70,90 @@ function initSharedStackView() {
   }
 
   if (!matchedLangs.length) return;
-  const symbolSet = new Set(matchedLangs.map(l => l.symbol));
-
-  const applyFilter = () => filterTableToSharedStack(symbolSet);
-  setTimeout(applyFilter, 80);
-  setTimeout(applyFilter, 300);
-
-  const grid = document.getElementById("grid") || document.querySelector("main");
-  if (!grid || document.getElementById("sharedStackBanner")) return;
 
   const alreadySavedAll = matchedLangs.every(l => readSaved().includes(l.symbol));
-  const namesList = matchedLangs.map(l => `${l.name} (${l.symbol})`).join(" · ");
 
-  const banner = document.createElement("div");
-  banner.id = "sharedStackBanner";
-  banner.style.cssText = "max-width:1320px;margin:0 auto 14px;padding:10px 14px;background:var(--card);border:1px solid rgba(245,158,11,.42);border-radius:12px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px";
-  banner.innerHTML = `
-    <span class="pill" style="border-color:rgba(245,158,11,.45);color:#fbbf24;font-weight:600">★ Shared Stack (${matchedLangs.length})</span>
-    <span style="color:var(--ink);font-weight:500">${namesList}</span>
-    <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap">
-      <button type="button" id="saveSharedStackBtn" class="pill" style="font-size:12px;border-color:rgba(245,158,11,.5);color:#fbbf24">
-        ${alreadySavedAll ? "✓ Saved in My Stack" : "+ Save to My Stack"}
+  const overlay = document.createElement("div");
+  overlay.id = "sharedStackOverlay";
+  overlay.style.cssText = "position:fixed;inset:0;z-index:1200;background:rgba(0,0,0,.62);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px;animation:fadeIn .16s ease";
+
+  const cardsHtml = matchedLangs.map(lang => {
+    const grp = groupMap.get(lang.group);
+    const colorVar = grp?.colorVar || "--sys";
+    const shortGrp = grp?.short || "LANG";
+    return `
+      <button type="button" class="shared-mini-tile" data-open-sym="${lang.symbol}"
+        style="text-align:left;background:var(--bg);border:1px solid var(--line);border-top:2px solid var(${colorVar});border-radius:10px;padding:9px 10px;cursor:pointer;transition:transform .12s,border-color .12s;display:flex;flex-direction:column;gap:2px">
+        <span style="font-size:10px;color:var(--dim);letter-spacing:.04em">${shortGrp} · ${lang.year}</span>
+        <strong style="font-size:18px;line-height:1.15;color:var(--ink)">${lang.symbol}</strong>
+        <span style="font-size:11.5px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${lang.name}</span>
       </button>
-      <button type="button" id="showAllFromSharedBtn" class="pill" style="font-size:12px">Show all 63</button>
+    `;
+  }).join("");
+
+  overlay.innerHTML = `
+    <div id="sharedStackCard" role="dialog" aria-modal="true" aria-label="Shared Stack Watchlist"
+      style="width:100%;max-width:348px;background:var(--card);border:1px solid rgba(245,158,11,.42);border-radius:16px;padding:16px;box-shadow:0 24px 60px rgba(0,0,0,.75);color:var(--ink)">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+        <strong style="font-size:14px;color:#f59e0b">★ Shared Stack (${matchedLangs.length})</strong>
+        <button type="button" id="closeSharedModalBtn" class="pill" style="padding:2px 8px;font-size:11px" aria-label="Close">✕</button>
+      </div>
+      <p style="margin:0 0 12px;font-size:12px;color:var(--dim);line-height:1.4">
+        Tap any language to inspect its runtime, memory &amp; interview Q&amp;As.
+      </p>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:240px;overflow-y:auto;padding-right:2px">
+        ${cardsHtml}
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px">
+        <button type="button" id="saveSharedModalBtn" class="btn-solid" style="flex:1;padding:8px 10px;font-size:12px;border-radius:999px;font-weight:600">
+          ${alreadySavedAll ? "✓ Saved in My Stack" : "+ Save to My Stack"}
+        </button>
+        <button type="button" id="dismissSharedModalBtn" class="pill" style="padding:8px 12px;font-size:12px">
+          Close
+        </button>
+      </div>
     </div>
   `;
-  grid.parentNode.insertBefore(banner, grid);
 
-  document.getElementById("saveSharedStackBtn").onclick = (e) => {
-    const btn = e.currentTarget;
-    const merged = [...new Set([...readSaved(), ...symbolSet])];
-    writeSaved(merged);
-    btn.textContent = "✓ Saved in My Stack";
-    btn.style.borderColor = "#34d399";
-    btn.style.color = "#34d399";
-    const chip = document.getElementById("savedChip");
-    if (chip) chip.textContent = `★ My Stack (${merged.length})`;
+  document.body.appendChild(overlay);
+
+  const closeModal = (clearUrl = false) => {
+    overlay.remove();
+    document.removeEventListener("keydown", onEsc);
+    if (clearUrl) history.replaceState(null, "", location.pathname);
   };
 
-  document.getElementById("showAllFromSharedBtn").onclick = () => {
-    clearSharedStackFilter();
-    banner.remove();
-    history.replaceState(null, "", location.pathname);
+  const onEsc = (e) => {
+    if (e.key === "Escape") closeModal(false);
+  };
+  document.addEventListener("keydown", onEsc);
+
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) closeModal(false);
+  });
+
+  overlay.querySelector("#closeSharedModalBtn").onclick = () => closeModal(true);
+  overlay.querySelector("#dismissSharedModalBtn").onclick = () => closeModal(true);
+
+  overlay.querySelectorAll(".shared-mini-tile").forEach(tileBtn => {
+    tileBtn.onmouseenter = () => { tileBtn.style.borderColor = "rgba(245,158,11,.65)"; };
+    tileBtn.onmouseleave = () => { tileBtn.style.borderColor = "var(--line)"; };
+    tileBtn.onclick = () => {
+      const sym = tileBtn.dataset.openSym;
+      closeModal(false);
+      openLanguageTile(sym);
+    };
+  });
+
+  overlay.querySelector("#saveSharedModalBtn").onclick = (e) => {
+    const btn = e.currentTarget;
+    const merged = [...new Set([...readSaved(), ...matchedLangs.map(l => l.symbol)])];
+    writeSaved(merged);
+    btn.textContent = "✓ Saved in My Stack";
+    btn.style.background = "#10b981";
+    btn.style.color = "#06281e";
+    const chip = document.getElementById("savedChip");
+    if (chip) chip.textContent = `★ My Stack (${merged.length})`;
   };
 }
 
@@ -174,7 +191,7 @@ document.addEventListener("click", async (e) => {
 }, true);
 
 if (document.readyState === "loading") {
-  window.addEventListener("DOMContentLoaded", initSharedStackView);
+  window.addEventListener("DOMContentLoaded", () => setTimeout(initSharedStackModal, 120));
 } else {
-  initSharedStackView();
+  setTimeout(initSharedStackModal, 120);
 }
